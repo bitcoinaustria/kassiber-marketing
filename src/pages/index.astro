@@ -48,7 +48,7 @@ const AUDIENCE = [
 const MANIFESTO = [
   "Bookkeeping is often unavoidable, for individuals and organisations alike. Hosted tax and portfolio tools ask for your descriptors and xpubs, putting every wallet, balance, and customer name into one central honeypot.",
   "When a database like that leaks, gets hacked, or gets sold, it becomes a target list for wrench attacks. Your descriptors give a full view of your wallets and should never leave your hands.",
-  "Kassiber is freedom tech built so that database never exists. Keep the books you need on your own machine, with nothing hosted to hack or leak. What leaves your disk, and to whom, stays your choice.",
+  "Kassiber is built so that database never exists. Keep the books you need on your own machine, with nothing hosted to hack or leak. What leaves your disk, and to whom, stays your choice.",
 ];
 
 let wordIndex = 0;
@@ -65,10 +65,9 @@ const manifestoWords = MANIFESTO.map((p) =>
     </div>
 
     <div class="container hero-inner">
-      <Wordmark class="hero-wordmark" />
       <h1 class="hero-title display">Your Bitcoin books,<br /> kept on your machine.</h1>
       <p class="hero-sub">
-        Freedom tech for Bitcoin accounting. Keep books across every Bitcoin layer
+        Private, local-first Bitcoin accounting and analysis. Keep books across every Bitcoin layer
         without putting your descriptors and balances into someone else's database.
       </p>
       <div class="hero-actions">
@@ -696,15 +695,6 @@ const manifestoWords = MANIFESTO.map((p) =>
   .hero-inner > :nth-child(3) { animation-delay: 0.16s; }
   .hero-inner > :nth-child(4) { animation-delay: 0.24s; }
   .hero-inner > :nth-child(5) { animation-delay: 0.32s; }
-
-  /* 2.5 px per wordmark cell keeps the pixels crisp. */
-  .hero-inner :global(.hero-wordmark) {
-    width: 200px;
-    height: 45px;
-    color: #fff;
-    margin-bottom: 34px;
-    filter: drop-shadow(0 8px 30px rgb(247 147 26 / 0.35));
-  }
 
   .hero-title {
     font-size: clamp(40px, 7.4vw, 92px);
