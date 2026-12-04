@@ -21,15 +21,14 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
 
 <LegalPage
   title="Terms of Service · Kassiber"
-  description="Kassiber is free software under AGPL-3.0. There is no service, no account, and no warranty."
+  description="Kassiber is free software under the MIT License. There is no service, no account, and no warranty."
   heading="Terms of Service"
-  lede="Kassiber is free software you run on your own machine. There is no subscription and no service we operate for you, so these terms boil down to: the AGPL governs the code, there is no warranty, and your tax filing stays your responsibility."
+  lede="Kassiber is free software you run on your own machine. There is no subscription and no service we operate for you, so these terms boil down to: the MIT License governs the code, there is no warranty, and your tax filing stays your responsibility."
   effectiveDate="2026-07-29"
   lastUpdated="2026-07-29"
   sections={sections}
 >
   <section id="scope">
-    <p class="section-number">01</p>
     <h2>What These Terms Cover</h2>
     <p>
       These terms apply to this website and to the Kassiber desktop app and CLI, published by
@@ -47,30 +46,27 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
   </section>
 
   <section id="licence">
-    <p class="section-number">02</p>
     <h2>Licence</h2>
     <p>
       Kassiber is free and open source software under the
-      {" "}<a href={LICENSE_URL}>GNU Affero General Public License, version 3</a>. Your rights to
-      use, study, modify, and distribute it come from that licence, not from this page, and where
-      the two conflict, the AGPL wins. If you redistribute a modified version over a network,
-      AGPL-3.0 &sect; 13 requires you to offer users its source. Bundled components carry their own
-      licences, listed in{" "}<a href={THIRD_PARTY_URL}>THIRD_PARTY_LICENSES.md</a>.
+      {" "}<a href={LICENSE_URL}>MIT License</a>. Your rights to use, study, modify, and
+      distribute it come from that licence, not from this page, and where the two conflict, the
+      licence wins. Bundled components carry their own licences, listed in
+      {" "}<a href={THIRD_PARTY_URL}>THIRD_PARTY_LICENSES.md</a>.
     </p>
   </section>
 
   <section id="warranty">
-    <p class="section-number">03</p>
     <h2>No Warranty, No Liability</h2>
     <p>
-      Kassiber is pre-alpha: expect crashes, breaking changes, and incorrect accounting or tax
+      Kassiber is alpha software: expect crashes, breaking changes, and incorrect accounting or tax
       output. Keep independent backups and verify any number before you file it. It is given to you
       for free, by a nonprofit, with the source included so you can check our work. That is the
       whole bargain: no fee, and no assumption of your accounting risk.
     </p>
     <p class="legal-notice">
       THE SOFTWARE AND THIS WEBSITE ARE PROVIDED &ldquo;AS IS,&rdquo; WITHOUT WARRANTY OF ANY KIND,
-      EXPRESS OR IMPLIED (AGPL-3.0 &sect;&sect; 15&ndash;16). TO THE FULLEST EXTENT PERMITTED BY
+      EXPRESS OR IMPLIED, AS THE MIT LICENSE ALSO STATES. TO THE FULLEST EXTENT PERMITTED BY
       LAW, BITCOIN AUSTRIA, ITS BODIES, MEMBERS, AND CONTRIBUTORS ARE NOT LIABLE FOR ANY DAMAGES
       ARISING FROM ITS USE, INCLUDING LOST OR CORRUPTED DATA, LOST BITCOIN, INCORRECT TAX OUTPUT, OR
       PENALTIES ASSESSED BY AN AUTHORITY.
@@ -82,7 +78,6 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
   </section>
 
   <section id="no-advice">
-    <p class="section-number">04</p>
     <h2>Not Tax or Financial Advice</h2>
     <p>
       Kassiber is bookkeeping software, not a tax adviser. Reports it produces, including Austrian
@@ -93,7 +88,6 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
   </section>
 
   <section id="responsibilities">
-    <p class="section-number">05</p>
     <h2>Your Part</h2>
     <ul>
       <li>Keep backups of your databases and the records you imported.</li>
@@ -110,7 +104,6 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
   </section>
 
   <section id="third-party">
-    <p class="section-number">06</p>
     <h2>Third Parties</h2>
     <p>
       The block explorers, Electrum servers, nodes, rate providers, and AI providers you point
@@ -123,31 +116,27 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
   </section>
 
   <section id="credits">
-    <p class="section-number">07</p>
     <h2>Credits</h2>
     <p>
-      Tax lot accounting is done by{" "}<a href="https://github.com/eprbell/rp2">RP2</a>, the
-      open-source crypto tax engine by{" "}<a href="https://github.com/eprbell">eprbell</a>
-      {" "}(Apache-2.0). Kassiber prepares, reviews, and explains; RP2 computes. We maintain a
-      Bitcoin-focused{" "}<a href="https://github.com/bitcoinaustria/rp2">fork</a> with an Austrian
-      &sect; 27b EStG plugin; bugs in the fork are ours, not eprbell's, and RP2's authors neither
-      endorse nor warrant Kassiber. The rest of the free software we stand on is listed in
+      Kassiber computes tax lots in its own engine, written in Rust. Earlier versions used
+      {" "}<a href="https://github.com/eprbell/rp2">RP2</a>, the open-source crypto tax engine by
+      {" "}<a href="https://github.com/eprbell">eprbell</a> (Apache-2.0), and the engine was
+      checked against RP2's results; RP2's authors neither endorse nor warrant Kassiber. The rest
+      of the free software we stand on is listed in
       {" "}<a href={THIRD_PARTY_URL}>THIRD_PARTY_LICENSES.md</a>.
     </p>
   </section>
 
   <section id="trademarks">
-    <p class="section-number">08</p>
     <h2>Name and Logo</h2>
     <p>
-      The AGPL covers the code, not the names &ldquo;Kassiber&rdquo; and &ldquo;Bitcoin
+      The MIT License covers the code, not the names &ldquo;Kassiber&rdquo; and &ldquo;Bitcoin
       Austria&rdquo; or the logos. Fork freely and ship your fork, but don't present your build as
       the official one. Nominative references (&ldquo;based on Kassiber&rdquo;) are fine.
     </p>
   </section>
 
   <section id="law">
-    <p class="section-number">09</p>
     <h2>Applicable Law</h2>
     <p>
       Austrian law applies, excluding its conflict-of-law rules and the UN Sales Convention; the
@@ -156,12 +145,11 @@ const THIRD_PARTY_URL = `${GITHUB_REPOSITORY_URL}/blob/main/THIRD_PARTY_LICENSES
       proceedings (the EU ODR platform exists at{" "}<a href="https://ec.europa.eu/odr"
         >ec.europa.eu/odr</a
       >). If a provision here is unenforceable, the rest stays in force. We update these terms when
-      the project changes; your AGPL rights for versions you already received are never affected.
+      the project changes; your licence rights for versions you already received are never affected.
     </p>
   </section>
 
   <section id="contact">
-    <p class="section-number">10</p>
     <h2>Contact</h2>
     <p>
       Bugs and feature requests go to the{" "}<a href={`${GITHUB_REPOSITORY_URL}/issues`}

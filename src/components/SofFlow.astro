@@ -1,0 +1,688 @@
+---
+import { camera, project, route, stops } from "../lib/sof-route";
+
+const steps = [
+  ["Pick the sale", "Whole or partial."],
+  ["Trace it back", "You confirm every privacy hop."],
+  ["Keep only the route", "Everything else stays out."],
+  ["Export", "PDF report and evidence ZIP, built locally."],
+];
+// Lucide-style 24px strokes, same weight as the hero's app switcher.
+const icons = [
+  "M12 2v4M12 18v4M2 12h4M18 12h4M12 12h.01M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0",
+  "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+  "M22 3H2l8 9.46V19l4 2v-8.54L22 3",
+  "M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+];
+const descriptions = [
+  "Start with the sale of 0.25 BTC and choose how much of it to explain.",
+  "Trace the sale backwards through Payjoin, Cold storage, Liquid savings, Coinjoin and Exchange payout to EUR purchase. The Coinjoin has five equal outputs. You confirm which output is yours. The other four outputs are left out of the report. Paired blue points link the two legs of each matched swap.",
+  "The report contains seven stops and the evidence for this route. Other participants, wallets, transactions and balances stay out.",
+  "The PDF and evidence ZIP are built locally. Nothing is sent anywhere.",
+];
+// Print the same orbit the camera settles on. Half-leg cubic segments keep the
+// static SVG small and put every stop on the exact curve drawn in the report.
+const orbit = camera(1, 6, 1440, 900);
+const point = (t: number) => project(route(Math.max(0, Math.min(6, t))), orbit, 1440, 900);
+const samples = Array.from({length: 73}, (_,i) => point(i/12));
+const left=point(6).x, right=point(0).x;
+const top=Math.min(...samples.map(v=>v.y)), bottom=Math.max(...samples.map(v=>v.y));
+const diagram = (t: number): [number, number] => {
+  const v=point(t);
+  return [52 + 607*(v.x-left)/(right-left), 169 + 607*(v.y-(top+bottom)/2)/(right-left)];
+};
+const coordinates = (x: number, y:number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+const reportRoute = stops.map((stop,i)=>({...stop, diagram:diagram(i)})).reverse();
+let stillRoute = `M${coordinates(...diagram(6))}`;
+for(let i=0;i<12;i++){
+  const t=6-i*.5, next=t-.5;
+  const a=diagram(t), b=diagram(next), da=diagram(t-.003), db=diagram(next+.003);
+  const control = (p: [number,number], tangent:[number,number]) =>
+    coordinates(p[0]+(tangent[0]-p[0])*.5/.009,p[1]+(tangent[1]-p[1])*.5/.009);
+  stillRoute+=`C${control(a,da)} ${control(b,db)} ${coordinates(...b)}`;
+}
+const colorStops = reportRoute.filter(stop=>stop.kind==="swap").map(stop=>(stop.diagram[0]-52)/607);
+const n = (i: number) => String(i + 1).padStart(2, "0");
+const docRows = [...stops].reverse();
+---
+<div class="sof">
+  <div class="sof-stage">
+    <div class="sof-heading-wrap"><slot /></div>
+    <div class="sof-scene" aria-hidden="true">
+      <svg class="still" viewBox="0 0 712 332" fill="none" focusable="false">
+        <defs>
+          <linearGradient id="sof-still-ink">
+            <stop stop-color="#ffbf83"/><stop offset={colorStops[0]-.035} stop-color="#ffb356"/>
+            <stop offset={colorStops[0]+.018} stop-color="#9edfff"/><stop offset={colorStops[1]-.018} stop-color="#9edfff"/>
+            <stop offset={colorStops[1]+.035} stop-color="#ffc282"/>
+          </linearGradient>
+        </defs>
+        {reportRoute.map(({kind,diagram:[x,y]},i)=>kind!=="privacy" && (
+          <g transform={`translate(${x} ${y})`} stroke={kind==="swap"?"#83b1c9":"#c29975"} opacity=".42" stroke-width=".95">
+            {[0,1,2].map(j=>{
+              const dx=16+6*((i+j)%3),dy=(j===1?-1:1)*(9+6*((i+2*j)%3));
+              return <g><path d={`M0 0q${dx*.42} ${dy*.12} ${dx} ${dy}`}/><path d={`m${dx-1.6} ${dy-1.6} 3.2 3.2m-3.2 0 3.2-3.2`}/></g>
+            })}
+          </g>
+        ))}
+        <path d={stillRoute} stroke="url(#sof-still-ink)" opacity=".10" stroke-width="8"/>
+        <path d={stillRoute} stroke="url(#sof-still-ink)" stroke-width="1.7"/>
+        {reportRoute.map(({ name, kind, diagram: [x,y] }, i) => (
+          <g transform={`translate(${x} ${y})`}>
+            <circle r="2.4" fill={kind==="swap"?"#d4f4ff":"#ffe6c4"} />
+            {kind==="privacy" && (
+              <g>
+                {name==="Coinjoin" ? <image href="/sof-black-hole.webp" x="-48" y="-48" width="96" height="96"/> : <g><path d="M-8 2q4-8 15-3" stroke="#cda275"/><circle cx="-4" cy="2" r="2" fill="#ffd6a2"/><circle cx="4" cy="-2" r="1.7" fill="#ffd6a2"/></g>}
+                <path d="m3 -7 2.8 2.8 5-6" stroke="#bae6c9" stroke-width="1.6"/>
+              </g>
+            )}
+            {kind==="swap" && <g><path d="M0 0q5-9 13-7" stroke="#82cbed" opacity=".65"/><circle cx="13" cy="-7" r="1.8" fill="#aee5ff"/></g>}
+            {kind === "endpoint" && (
+              <text y={i === 0 ? 29 : -21} text-anchor={i === 0 ? "start" : "end"} fill="#f3dbc3" font-size="16" font-family="sans-serif">{name}</text>
+            )}
+          </g>
+        ))}
+      </svg>
+      <canvas class="dust"></canvas>
+      <svg class="transfer" fill="none" focusable="false"><path pathLength="1" /></svg>
+      {stops.map(({name}) => <span class="stop-label"><span class="stop-name">{name}</span><small class="stop-note"></small></span>)}
+      {stops.filter(stop=>stop.kind==="privacy").map(() => (
+        <svg class="hop-check" viewBox="0 0 16 16" fill="none" focusable="false">
+          <path pathLength="1" d="m2 8 3.4 3.4L14 3" stroke="#100f0e" stroke-width="3.7"/>
+          <path pathLength="1" d="m2 8 3.4 3.4L14 3" stroke="#bcead0" stroke-width="1.8"/>
+        </svg>
+      ))}
+    </div>
+
+    <aside class="sof-report" role="img" aria-label="Source-of-funds report for the 0.25 BTC sale. It lists seven stops from EUR purchase to sale, marks the two privacy hops you confirmed and pairs the swap legs. A PDF report and an evidence ZIP are exported locally.">
+      <div class="sof-card" aria-hidden="true">
+        <div class="sof-card-head">
+          <span class="sof-card-title">Source of funds</span>
+          <span class="sof-card-sub">Sale · 0.25 BTC</span>
+        </div>
+        <ol class="doc-route">
+          {docRows.map(({ name, kind }, i) => (
+            <li class={`doc-row is-${kind}`} style={`--row:${docRows.length - 1 - i}`}>
+              <span class="doc-stop"></span>
+              <span class="doc-name">{name}</span>
+              {kind === "privacy" && <span class="ui-chip chip-ok">Confirmed</span>}
+              {kind === "swap" && <span class="ui-chip chip-swap">Swap leg</span>}
+            </li>
+          ))}
+        </ol>
+        {[["source-of-funds.pdf", "Route report"], ["evidence.zip", "Receipts, notes, swap records"]].map(([file, sub]) => (
+          <div class="sof-file">
+            <span><span class="sof-file-name">{file}</span><span class="sof-file-sub">{sub}</span></span>
+            <span class="sof-btn"><span class="todo"><svg class="sof-btn-icon" viewBox="0 0 16 16" fill="none"><path d="M8 2.5v7m-3-3 3 3 3-3M3 11v2.5h10V11" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Export</span><span class="done"><svg class="sof-btn-icon" viewBox="0 0 16 16" fill="none"><path d="m3.5 8.4 3 2.9 6-6.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</span></span>
+          </div>
+        ))}
+      </div>
+    </aside>
+
+    <div class="sof-controls">
+      <div class="sof-switch">
+        <div class="sof-tabs" role="tablist" aria-label="Source-of-funds steps">
+          {steps.map(([title], i) => (
+            <button
+              type="button" class="sof-tab" id={`sof-tab-${i}`} role="tab" data-go={i + 1}
+              aria-controls={`sof-panel-${i}`} aria-selected={i === 0 ? "true" : "false"}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={icons[i]} /></svg>
+              <span class="tab-title">{title}</span>
+              <span class="tab-rule"><i></i></span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {steps.map(([,line], i) => (
+        <div class="sof-caption" role="tabpanel" tabindex="0" id={`sof-panel-${i}`} aria-labelledby={`sof-tab-${i}`} hidden={i !== 0}>
+          {line}<span class="assistive"> {descriptions[i]}</span>
+        </div>
+      ))}
+    </div>
+    <ol class="sof-static-steps" aria-label="Source-of-funds steps">
+      {steps.map(([title,line], i) => (
+        <li>
+          <span>{n(i)}</span>
+          <div><strong>{title}</strong><p>{line}</p><small class="assistive">{descriptions[i]}</small></div>
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>
+
+<script is:inline>
+  // Reserve the runway during parsing. GPU programs and geometry are built near the viewport.
+  (() => {
+    const root = document.currentScript.previousElementSibling;
+    if (
+      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+      root
+        .querySelector(".dust")
+        .getContext("webgl", {
+          alpha: false,
+          antialias: false,
+          depth: false,
+          powerPreference: "low-power",
+        })
+    ) {
+      root.classList.add("flight");
+    }
+  })();
+</script>
+<script>
+  const root = document.querySelector<HTMLElement>(".sof");
+  if (root) {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    let running = false;
+    const init = async () => {
+      if (running || motion.matches) return;
+      running = true;
+      try {
+        const { startGalaxy } = await import("../lib/sof-galaxy");
+        await startGalaxy(root);
+      } catch {
+        root.classList.remove("flight");
+      }
+    };
+    const nearby = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) void init();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    nearby.observe(root);
+    motion.addEventListener("change", () => {
+      if (
+        !motion.matches &&
+        !running &&
+        root.getBoundingClientRect().top < innerHeight + 600
+      )
+        void init();
+    });
+  }
+</script>
+
+<style>
+  .sof {
+    --gutter: clamp(24px, 6vw, 116px);
+    --route: #f7931a;
+    position: relative;
+  }
+  .sof-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: #000;
+    color: #f8f5f0;
+  }
+  .sof-heading-wrap {
+    position: relative;
+    z-index: 2;
+    padding: 92px var(--gutter) 0;
+    pointer-events: none;
+  }
+  .sof-scene {
+    position: relative;
+    width: min(100%, 1480px);
+    height: clamp(240px, 38vw, 550px);
+    margin: 0 auto;
+  }
+  .still,
+  .dust {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .still {
+    background:
+      linear-gradient(
+        to bottom,
+        #000 0%,
+        transparent 23%,
+        transparent 74%,
+        #000 100%
+      ),
+      url("/sof-galaxy.webp") center / cover no-repeat;
+  }
+  .dust,
+  .sof-controls {
+    display: none;
+  }
+  .transfer, .stop-label, .hop-check { display: none; }
+  .hop-check {
+    position: absolute;
+    top: 0; left: 0;
+    width: 34px; height: 34px;
+    pointer-events: none;
+    stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1;
+    transform-origin: top left;
+  }
+  .transfer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .transfer path {
+    stroke: #ffc184;
+    stroke-width: 1.65;
+    stroke-dasharray: 1;
+    stroke-dashoffset: var(--draw, 1);
+  }
+  .stop-label {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: max-content;
+    text-align: left;
+    pointer-events: none;
+    color: #fff3e0;
+    text-shadow: 0 1px 4px #000, 0 0 3px #000, 0 0 9px #000;
+  }
+  .stop-label .stop-name {
+    display: block;
+    font: 500 17px/1.16 var(--font-sans, "DM Sans", sans-serif);
+    letter-spacing: -.025em;
+  }
+  .stop-note {
+    display: block;
+    margin-top: 5px;
+    color: #e9c9a7;
+    font: 11px/1.2 var(--font-mono);
+    letter-spacing: .015em;
+  }
+  .stop-note:empty { display: none; }
+  .stop-label { text-align: center; }
+  .sof-report {
+    position: relative;
+    width: clamp(250px, 21vw, 300px);
+    margin: -38px var(--gutter) 42px auto;
+    z-index: 3;
+    pointer-events: none;
+  }
+  /* Same surface as the site's app cards and the app's Reports panel. */
+  .sof-card {
+    border-radius: var(--radius);
+    background: rgb(23 23 23 / 0.82);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.06) inset,
+      0 1px 2px rgb(0 0 0 / 0.35),
+      0 20px 50px -10px rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    color: var(--fg);
+    font-size: 12px;
+    overflow: hidden;
+  }
+  .sof-card-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sof-card-title { font-size: 14px; font-weight: 500; letter-spacing: -0.01em; }
+  .sof-card-sub, .sof-file-sub { font-size: 11px; color: var(--fg-dim); }
+  .doc-route {
+    --dot: 7px;
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 8px 16px;
+  }
+  /* The thread grows from Sale upwards: the trace runs backwards. */
+  .doc-route::before {
+    content: "";
+    position: absolute;
+    left: calc(16px + var(--dot) / 2 - 0.75px);
+    width: 1.5px;
+    top: calc(8px + (100% - 16px) / 14);
+    bottom: calc(8px + (100% - 16px) / 14);
+    background: linear-gradient(var(--accent) 0 50%, #7cc8ee 50% 66.7%, var(--accent) 66.7%);
+    opacity: 0.7;
+    transform: scaleY(var(--trace, 1));
+    transform-origin: bottom;
+  }
+  .doc-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 25px;
+    color: var(--fg-muted);
+    opacity: clamp(0.12, calc(var(--trace, 1) * 7.6 - var(--row)), 1);
+  }
+  .doc-stop {
+    flex: none;
+    width: var(--dot);
+    height: var(--dot);
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2.5px var(--bg-card);
+  }
+  .doc-row.is-swap .doc-stop { background: #7cc8ee; }
+  .doc-row.is-endpoint { color: var(--fg); }
+  .ui-chip {
+    margin-left: auto;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .chip-ok {
+    color: #6ee7b7;
+    background: rgb(16 185 129 / 0.1);
+    border: 1px solid rgb(16 185 129 / 0.25);
+  }
+  .chip-swap {
+    color: #9bd6f2;
+    background: rgb(124 200 238 / 0.08);
+    border: 1px solid rgb(124 200 238 / 0.22);
+  }
+  .sof-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .sof-file > span:first-child { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .sof-file-name { font: 11.5px/1.3 var(--font-mono); color: var(--fg); }
+  .sof-btn {
+    flex: none;
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    font-size: 11px;
+    color: var(--fg-muted);
+    transition: color .3s, border-color .3s, background-color .3s;
+  }
+  .sof-btn > span { display: inline-flex; align-items: center; gap: 5px; }
+  .sof-btn-icon { width: 12px; height: 12px; }
+  /* The static fallback shows the finished export. */
+  .sof-btn .todo { display: none; }
+  .sof-btn { color: #6ee7b7; border-color: rgb(16 185 129 / 0.25); background: rgb(16 185 129 / 0.08); }
+  .sof-static-steps {
+    list-style: none;
+    margin: 0 var(--gutter);
+    padding: 0 0 56px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .sof-static-steps li {
+    border-top: 1px solid #544330;
+    padding: 13px 0;
+    display: flex;
+    gap: 12px;
+  }
+  .sof-static-steps li > span {
+    font: 11px/1.5 var(--font-mono);
+    color: #e4a75d;
+  }
+  .sof-static-steps strong {
+    font-weight: 500;
+  }
+  .sof-static-steps p {
+    font-size: 14px;
+    color: #bdb8ae;
+    margin-top: 4px;
+  }
+  .assistive {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (min-width: 860px) {
+    .sof:not(.flight) .sof-stage {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      align-items: center;
+    }
+    .sof:not(.flight) .sof-heading-wrap,
+    .sof:not(.flight) .sof-static-steps { grid-column: 1 / -1; }
+    .sof:not(.flight) .sof-report { margin: 0 var(--gutter) 0 0; }
+    .sof:not(.flight) .sof-scene { height: clamp(330px, 30vw, 460px); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .flight {
+      height: 325vh;
+      height: 325svh;
+    }
+    .flight .sof-stage {
+      contain: layout paint style;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh;
+    }
+    .flight .sof-scene {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .flight .sof-heading-wrap {
+      position: absolute;
+      top: max(96px, 15%);
+      left: var(--gutter);
+      padding: 0;
+    }
+    .flight .sof-report {
+      position: absolute;
+      margin: 0;
+      right: var(--gutter);
+      top: 47%;
+      transform: translateY(-50%);
+      opacity: 0;
+      visibility: hidden;
+    }
+    .flight .sof-report:not(.exported) .sof-btn {
+      color: var(--fg-muted);
+      border-color: var(--border-strong);
+      background: transparent;
+    }
+    .flight .sof-report:not(.exported) .sof-btn .todo { display: inline-flex; }
+    .flight .sof-report:not(.exported) .sof-btn .done { display: none; }
+    .flight.ready .transfer, .flight.ready .stop-label, .flight.ready .hop-check { display: block; }
+    .flight .stop-label, .flight .hop-check { visibility: hidden; }
+    .flight .stop-label.overview .stop-name { font-size: 13px; }
+    .flight .sof-controls {
+      display: block;
+      position: absolute;
+      z-index: 4;
+      bottom: max(26px, 5.3%);
+      left: var(--gutter);
+      right: var(--gutter);
+    }
+    .flight .sof-static-steps {
+      display: none;
+    }
+    .flight .sof-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        transparent 71%,
+        rgb(0 0 0 / 0.65) 90%,
+        #000 100%
+      );
+    }
+    .flight .still {
+      background-image: none;
+    }
+    .flight.ready .still {
+      display: none;
+    }
+    .flight.ready .dust {
+      display: block;
+    }
+  }
+  .sof-switch {
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgb(18 18 18 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 18px 40px -12px rgb(0 0 0 / 0.9);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .sof-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .sof-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px 0 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    color: var(--fg-dim);
+    white-space: nowrap;
+    transition: color 0.2s ease, background-color 0.25s ease;
+  }
+  .sof-tab svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+  .tab-title {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .sof-tab[aria-selected="true"] {
+    color: #0a0a0a;
+    background: #fafafa;
+  }
+  /* Scroll progress through the active step, along the pill's lower edge. */
+  .tab-rule {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 5px;
+    height: 2px;
+    border-radius: 2px;
+    overflow: hidden;
+    opacity: 0;
+  }
+  .sof-tab[aria-selected="true"] .tab-rule {
+    opacity: 1;
+  }
+  .tab-rule i {
+    position: absolute;
+    inset: 0;
+    background: #f7931a;
+    transform: scaleX(0);
+    will-change: transform;
+    transform-origin: left;
+  }
+  .sof-caption:focus-visible,
+  .sof-tab:focus-visible {
+    outline: 1px solid #ffbd66;
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .sof-tab:not([aria-selected="true"]):hover {
+      color: var(--fg);
+      background: rgb(255 255 255 / 0.06);
+    }
+  }
+  .sof-caption {
+    margin-top: 14px;
+    text-align: center;
+    color: #e1d8ce;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  @media (max-width: 700px) {
+    .sof {
+      --gutter: clamp(18px, 5.2vw, 32px);
+    }
+    .sof-scene {
+      width: 100%;
+    }
+    .still text {
+      font-size: 23px;
+    }
+    .sof-report {
+      width: min(300px, 100% - 2 * var(--gutter));
+      margin: 0 auto 32px;
+    }
+    .doc-row { height: 21px; }
+    .sof-file { padding-block: 8px; }
+    .stop-label .stop-name { font-size: 15px; }
+    .sof-static-steps {
+      grid-template-columns: 1fr;
+      gap: 0;
+      padding-bottom: 30px;
+    }
+    .sof-switch {
+      padding: 4px;
+    }
+    .sof-tab {
+      height: 36px;
+      padding: 0 11px;
+    }
+    .sof-tab:not([aria-selected="true"]) .tab-title {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .tab-rule {
+      left: 10px;
+      right: 10px;
+      bottom: 4px;
+    }
+    .sof-caption {
+      font-size: 13px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .flight .sof-heading-wrap {
+        top: max(94px, 13%);
+      }
+      .flight .sof-report {
+        width: min(300px, 100% - 2 * var(--gutter));
+        left: 50%;
+        right: auto;
+        top: auto;
+        bottom: max(100px, 14%);
+        transform: translateX(-50%);
+      }
+      .flight .sof-controls {
+        bottom: max(20px, calc(env(safe-area-inset-bottom) + 16px));
+      }
+    }
+  }
+  @media (min-width: 701px) and (max-height: 550px) {
+    .sof-report { width: 240px; }
+    .sof-card-head { padding-block: 9px 8px; }
+    .doc-row { height: 18px; font-size: 11px; }
+    .sof-file { padding-block: 6px; }
+    .sof-file-sub { display: none; }
+  }
+</style>

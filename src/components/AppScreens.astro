@@ -1,0 +1,286 @@
+---
+/**
+ * A real app window that switches between a few screenshots, with a floating
+ * pill of tabs on its lower edge. It advances on its own while in view and
+ * stops for good once someone picks a tab. A parent may set `--open` (0..1)
+ * to tilt the window up out of the page.
+ */
+interface Shot {
+  file: string;
+  hero?: string;
+  icon?: string;
+  alt: string;
+}
+interface Props {
+  screens: Shot[];
+  label: string;
+  idPrefix: string;
+  eager?: boolean;
+  allLink?: boolean;
+  /** Rest the pill on the window's lower edge. Off when that edge holds UI. */
+  overlap?: boolean;
+}
+const { screens, label, idPrefix, eager = false, allLink = false, overlap = true } = Astro.props;
+---
+
+<div class:list={["app-screens", { "app-screens--below": !overlap }]}>
+  <div class="app-window">
+    {screens.map((screen, i) => (
+      <img
+        class:list={["app-shot", { "is-active": i === 0 }]}
+        id={`${idPrefix}-shot-${i}`}
+        role="tabpanel"
+        aria-labelledby={`${idPrefix}-tab-${i}`}
+        src={`/screens/${screen.file}-1512.webp`}
+        srcset={`/screens/${screen.file}-1512.webp 1512w, /screens/${screen.file}.webp 3024w`}
+        sizes="(max-width: 1200px) 92vw, 1100px"
+        alt={screen.alt}
+        width="1512"
+        height="945"
+        loading={eager && i === 0 ? "eager" : "lazy"}
+        fetchpriority={eager && i === 0 ? "high" : "auto"}
+        decoding="async"
+      />
+    ))}
+  </div>
+  <div class="app-switch">
+    <div class="app-tabs" role="tablist" aria-label={label}>
+      {screens.map((screen, i) => (
+        <button
+          type="button" class="app-tab" role="tab" id={`${idPrefix}-tab-${i}`} aria-label={screen.hero}
+          aria-controls={`${idPrefix}-shot-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={screen.icon} /></svg>
+          <span class="app-tab-label">{screen.hero}</span>
+          <span class="app-tab-rule" aria-hidden="true"><i></i></span>
+        </button>
+      ))}
+    </div>
+    {allLink && <a class="app-all" href="/screens">All screens<span aria-hidden="true"> &rarr;</span></a>}
+  </div>
+</div>
+
+<script>
+  const DWELL = 6000;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  for (const root of document.querySelectorAll<HTMLElement>(".app-screens")) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>(".app-tab")];
+    const shots = [...root.querySelectorAll<HTMLImageElement>(".app-shot")];
+    let current = 0;
+    let timer = 0;
+    let manual = false;
+    const show = (i: number) => {
+      current = (i + tabs.length) % tabs.length;
+      tabs.forEach((tab, j) => {
+        const on = j === current;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        shots[j].classList.toggle("is-active", on);
+        shots[j].setAttribute("aria-hidden", String(!on));
+      });
+      if (manual) root.classList.remove("is-playing");
+      // Restart the progress line on the active tab.
+      const rule = tabs[current].querySelector<HTMLElement>(".app-tab-rule i");
+      if (rule) { rule.style.animation = "none"; void rule.offsetWidth; rule.style.animation = ""; }
+    };
+    const stop = () => { clearInterval(timer); timer = 0; };
+    const start = () => {
+      if (manual || timer || reduce.matches) return;
+      timer = window.setInterval(() => show(current + 1), DWELL);
+    };
+    root.style.setProperty("--dwell", `${DWELL}ms`);
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => { manual = true; stop(); show(i); });
+      tab.addEventListener("keydown", (e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        manual = true; stop(); show(current + step);
+        tabs[current].focus();
+      });
+    });
+    new IntersectionObserver(([entry]) => {
+      root.classList.toggle("is-playing", entry.isIntersecting && !manual && !reduce.matches);
+      if (entry.isIntersecting) start(); else stop();
+    }, { threshold: 0.35 }).observe(root);
+    show(0);
+  }
+</script>
+
+<style>
+  .app-window {
+    position: relative;
+    width: min(1120px, 100%);
+    margin: 0 auto;
+    aspect-ratio: 1512 / 945;
+    /* The screenshots carry the window's own 16 pt corners; scale with them. */
+    border-radius: calc(16 / 1512 * 100%) / calc(16 / 945 * 100%);
+    overflow: hidden;
+    background: #0a0a0a;
+    outline: 1px solid rgb(255 255 255 / 0.14);
+    outline-offset: -1px;
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.08) inset,
+      0 -40px 140px -30px rgb(247 147 26 / 0.42),
+      0 70px 120px -40px rgb(0 0 0 / 0.95);
+    transform-origin: 50% 100%;
+    transform: rotateX(calc((1 - var(--open, 1)) * 22deg)) scale(calc(0.93 + var(--open, 1) * 0.07));
+    will-change: transform;
+  }
+
+  .app-shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-out);
+  }
+
+  .app-shot.is-active { opacity: 1; }
+
+  /* A floating pill, like the site nav, resting on the window's lower edge. */
+  .app-switch {
+    position: relative;
+    z-index: 1;
+    width: max-content;
+    max-width: 100%;
+    margin: -30px auto 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 6px 6px 6px;
+    border-radius: 999px;
+    background: rgb(18 18 18 / 0.78);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 18px 40px -12px rgb(0 0 0 / 0.9);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+
+  .app-screens--below .app-switch {
+    margin-top: 20px;
+  }
+
+  .app-tabs {
+    display: flex;
+    gap: 2px;
+  }
+
+  .app-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px 0 14px;
+    border-radius: 999px;
+    overflow: hidden;
+    color: var(--fg-dim);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    transition: color 0.2s ease, background-color 0.25s ease;
+  }
+
+  .app-tab svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .app-tab[aria-selected="true"] {
+    color: #0a0a0a;
+    background: #fafafa;
+  }
+
+  @media (hover: hover) {
+    .app-tab:not([aria-selected="true"]):hover {
+      color: var(--fg);
+      background: rgb(255 255 255 / 0.06);
+    }
+  }
+
+  .app-tab:focus-visible,
+  .app-all:focus-visible {
+    outline: 1px solid var(--accent-soft);
+    outline-offset: 2px;
+  }
+
+  /* Time left before the next screen, along the active pill's lower edge. */
+  .app-tab-rule {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 5px;
+    height: 2px;
+    border-radius: 2px;
+    overflow: hidden;
+    opacity: 0;
+  }
+
+  .app-tab-rule i {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .app-screens.is-playing .app-tab[aria-selected="true"] .app-tab-rule { opacity: 1; }
+
+  .app-screens.is-playing .app-tab[aria-selected="true"] .app-tab-rule i {
+    animation: app-dwell var(--dwell, 6s) linear both;
+  }
+
+  @keyframes app-dwell {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .app-all {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 16px 0 14px;
+    margin-left: 2px;
+    border-left: 1px solid rgb(255 255 255 / 0.1);
+    color: var(--fg-muted);
+    font-size: 14px;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+
+  .app-all:hover { color: var(--fg); }
+
+  @media (max-width: 720px) {
+    .app-switch {
+      margin-top: 14px;
+      gap: 2px;
+      padding: 4px;
+    }
+
+    .app-tab {
+      height: 36px;
+      padding: 0 11px;
+    }
+
+    .app-tab:not([aria-selected="true"]) .app-tab-label {
+      display: none;
+    }
+
+    .app-tab-rule {
+      left: 10px;
+      right: 10px;
+      bottom: 4px;
+    }
+
+    .app-all {
+      height: 36px;
+      padding: 0 10px 0 11px;
+      font-size: 13px;
+    }
+  }
+</style>

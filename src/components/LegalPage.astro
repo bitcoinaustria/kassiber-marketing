@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import LegalSky from "./LegalSky.astro";
 
 interface Props {
   readonly title: string;
@@ -17,6 +18,7 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
 <Layout title={title} description={description} pageClass="legal-document-page">
   <div class="legal-page">
     <a class="legal-index-link" href="/legal"><span aria-hidden="true">&#8592;</span> All legal documents</a>
+    <div class="legal-top">
     <header class="legal-hero">
       <h1>{heading}</h1>
       <p class="legal-lede">{lede}</p>
@@ -32,18 +34,16 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
       </dl>
     </header>
 
-    <div class="legal-rule" aria-hidden="true"></div>
+      <LegalSky />
+    </div>
 
     <div class="legal-layout">
       <aside class="legal-nav" aria-label="On this page">
         <p class="legal-nav-label">On this page</p>
         <ol>
-          {sections.map(([id, label], index) => (
+          {sections.map(([id, label]) => (
             <li>
-              <a href={`#${id}`} data-legal-nav-link={id}>
-                <span>{String(index + 1).padStart(2, "0")}</span>
-                {label}
-              </a>
+              <a href={`#${id}`} data-legal-nav-link={id}>{label}</a>
             </li>
           ))}
         </ol>
@@ -109,6 +109,8 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
 
 <style is:global>
   .legal-page {
+    position: relative;
+    z-index: 1;
     width: min(1120px, calc(100% - 64px));
     margin: 0 auto;
     padding: clamp(72px, 10vw, 132px) 0 112px;
@@ -116,6 +118,15 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
 
   .legal-index-link {
     display: none;
+  }
+
+  /* Header block; its bottom edge is where the horizon's rim sits. */
+  .legal-top {
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
+    padding-bottom: 64px;
+    margin-bottom: 72px;
   }
 
   .legal-hero {
@@ -126,9 +137,9 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
   .legal-hero h1 {
     margin-top: 18px;
     font-size: clamp(3.4rem, 8vw, 7.4rem);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 0.9;
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
   }
 
   .legal-lede {
@@ -153,8 +164,7 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
   }
 
   .legal-dates dt,
-  .legal-nav-label,
-  .section-number {
+  .legal-nav-label {
     color: var(--fg-dim);
     font-family: var(--font-mono);
     font-size: 0.68rem;
@@ -167,12 +177,6 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
     color: var(--fg);
     font-family: var(--font-mono);
     font-size: 0.8rem;
-  }
-
-  .legal-rule {
-    height: 1px;
-    margin: 72px 0;
-    background: linear-gradient(90deg, var(--border-strong), var(--border) 65%, transparent);
   }
 
   .legal-layout {
@@ -199,9 +203,7 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
   }
 
   .legal-nav a {
-    display: grid;
-    grid-template-columns: 24px 1fr;
-    gap: 9px;
+    display: block;
     margin-left: -10px;
     padding: 7px 8px 7px 10px;
     border-radius: 6px;
@@ -214,13 +216,6 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
       box-shadow 0.16s ease;
   }
 
-  .legal-nav a span {
-    color: var(--fg-faint);
-    font-family: var(--font-mono);
-    font-size: 0.64rem;
-    line-height: 1.7;
-  }
-
   .legal-nav a:hover {
     color: var(--fg);
   }
@@ -229,10 +224,6 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
     color: var(--fg);
     background: color-mix(in srgb, var(--accent) 8%, transparent);
     box-shadow: inset 2px 0 var(--accent);
-  }
-
-  .legal-nav a[aria-current="location"] span {
-    color: var(--accent);
   }
 
   .legal-copy {
@@ -249,12 +240,8 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
     border-top: 1px solid var(--border);
   }
 
-  .section-number {
-    color: var(--accent);
-  }
-
   .legal-copy h2 {
-    margin: 8px 0 28px;
+    margin: 0 0 28px;
     color: var(--fg);
     font-size: clamp(1.75rem, 3vw, 2.45rem);
     font-weight: 500;
@@ -381,11 +368,7 @@ const { title, description, heading, lede, effectiveDate, lastUpdated, sections 
       font-size: clamp(3.1rem, 16vw, 5rem);
     }
 
-    .legal-rule {
-      margin: 52px 0;
-    }
-
-    .legal-layout {
+      .legal-layout {
       display: block;
     }
 
