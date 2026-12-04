@@ -1,0 +1,30 @@
+---
+import DitherField from "./DitherField.astro";
+---
+
+<!-- The site's horizon light, full-bleed, with the planet's rim on the bottom
+     edge of its parent (the parent must be position: relative). -->
+<div class="legal-sky" aria-hidden="true"><DitherField mode="horizon" cell={3} seed={4} /></div>
+
+<style>
+  .legal-sky {
+    --sky: 640px;
+    position: absolute;
+    z-index: -1;
+    left: calc(50% - 50vw);
+    width: 100vw;
+    height: var(--sky);
+    /* The field draws its limb 24% above its own bottom edge. */
+    bottom: calc(var(--sky) * -0.24);
+    pointer-events: none;
+    opacity: 0.9;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 78%, transparent);
+  }
+
+  @media (max-width: 820px) {
+    .legal-sky {
+      --sky: 480px;
+    }
+  }
+</style>

@@ -20,6 +20,18 @@ pnpm install
 pnpm run dev
 ```
 
+## Design notes
+
+- The backdrops are live WebGL, not images: `DitherField.astro` renders
+  ordered-dither light (horizon, streak, eclipse, sunrise) on the pixel grid
+  of the app's mark. It draws only while on screen and settles to one still
+  frame under reduced motion.
+- Every screenshot is the real desktop app. `scripts/capture-screens.sh
+  <kassiber checkout>` re-renders them headlessly from the app's bundled demo
+  book (needs release builds of `kassiber` and `kassiber-desktop`).
+- The mark and wordmark geometry in `src/lib/brand.ts` is copied from the
+  app repository's icon and wordmark SVGs.
+
 ## Verification
 
 ```sh

@@ -1,0 +1,14 @@
+---
+import { WORDMARK_PATH } from "../lib/brand";
+
+interface Props {
+  class?: string;
+  label?: string;
+}
+
+const { class: className, label = "Kassiber" } = Astro.props;
+---
+
+<svg class:list={["wordmark", className]} viewBox="0 0 80 18" role="img" aria-label={label}>
+  <path d={WORDMARK_PATH} fill="currentColor" shape-rendering="crispEdges" />
+</svg>
