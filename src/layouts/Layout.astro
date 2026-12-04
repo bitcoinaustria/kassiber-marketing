@@ -21,7 +21,7 @@ interface Props {
 
 const {
   title = "Kassiber · Private Bitcoin Accounting",
-  description = "Freedom tech for Bitcoin accounting. Local-first, watch-only books across every Bitcoin layer, with no hosted database to leak.",
+  description = "Private, local-first Bitcoin accounting and analysis. Watch-only books across every Bitcoin layer, with no hosted database to leak.",
   pageClass,
   image = "/og-cover.jpg",
 } = Astro.props;
@@ -60,6 +60,7 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
   <body>
     <div class:list={["page", pageClass]}>
       <header class="nav">
+        <div class="nav-wrap">
         <nav class="nav-pill" aria-label="Main">
           <a href="/" class="nav-brand" aria-label="Kassiber home">
             <Wordmark class="nav-wordmark" />
@@ -80,7 +81,25 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
             </svg>
           </a>
           <a class="nav-download" href="/download">Download</a>
+          <button
+            class="nav-toggle"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="nav-menu"
+          >
+            <span aria-hidden="true"></span>
+          </button>
         </nav>
+        <div class="nav-menu" id="nav-menu" hidden>
+          <a href={homeLink("#features")}>Features</a>
+          <a href={homeLink("#privacy")}>Privacy</a>
+          <a href={homeLink("#source-of-funds")}>Source of funds</a>
+          <a href={homeLink("#faq")}>FAQ</a>
+          <a href="/screens">Screens</a>
+          <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">&#8599;</span></a>
+        </div>
+        </div>
       </header>
 
       <main class="main">
@@ -140,6 +159,30 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
       const onScroll = () => nav?.classList.toggle("is-scrolled", window.scrollY > 12);
       window.addEventListener("scroll", onScroll, { passive: true });
       onScroll();
+
+      // Mobile menu: a glass panel under the pill.
+      const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle");
+      const menu = document.querySelector<HTMLElement>(".nav-menu");
+      const setMenu = (open: boolean) => {
+        if (!toggle || !menu) return;
+        toggle.setAttribute("aria-expanded", String(open));
+        menu.hidden = !open;
+        nav?.classList.toggle("is-open", open);
+      };
+      toggle?.addEventListener("click", () => setMenu(menu?.hidden ?? false));
+      menu?.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("a")) setMenu(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && menu && !menu.hidden) {
+          setMenu(false);
+          toggle?.focus();
+        }
+      });
+      document.addEventListener("click", (e) => {
+        if (menu && !menu.hidden && !(e.target as HTMLElement).closest(".nav-wrap")) setMenu(false);
+      });
+      window.matchMedia("(min-width: 861px)").addEventListener("change", (m) => m.matches && setMenu(false));
 
       // Fade sections in as they arrive. Content is visible without JS: the
       // hidden state is only applied once this script has run.
@@ -473,6 +516,11 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     pointer-events: none;
   }
 
+  .nav-wrap {
+    display: grid;
+    pointer-events: auto;
+  }
+
   .nav-pill {
     pointer-events: auto;
     display: flex;
@@ -560,6 +608,98 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
   .nav-download:hover {
     background: #fff;
     box-shadow: 0 0 24px -4px rgb(247 147 26 / 0.6);
+  }
+
+  .nav-toggle {
+    display: none;
+    position: relative;
+    width: 38px;
+    height: 34px;
+    margin-left: 2px;
+    border-radius: 9px;
+    color: var(--fg);
+    transition: background 0.2s ease;
+  }
+
+  .nav-toggle:hover {
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  /* Two lines that cross into an X when the menu is open. */
+  .nav-toggle span,
+  .nav-toggle span::after {
+    position: absolute;
+    left: 12px;
+    width: 14px;
+    height: 1.5px;
+    border-radius: 1px;
+    background: currentColor;
+    transition: transform 0.25s ease;
+  }
+
+  .nav-toggle span {
+    top: 13.5px;
+  }
+
+  .nav-toggle span::after {
+    content: "";
+    left: 0;
+    top: 5px;
+  }
+
+  .nav.is-open .nav-toggle span {
+    transform: translateY(2.5px) rotate(45deg);
+  }
+
+  .nav.is-open .nav-toggle span::after {
+    transform: translateY(-5px) rotate(-90deg);
+  }
+
+  .nav-menu {
+    display: grid;
+    margin-top: 8px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgb(10 10 10 / 0.86);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow: 0 18px 40px -12px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.05) inset;
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    animation: nav-menu-in 0.2s ease-out both;
+  }
+
+  .nav-menu[hidden] {
+    display: none;
+  }
+
+  .nav-menu a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 9px;
+    color: var(--fg-muted);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .nav-menu a:hover,
+  .nav-menu a:focus-visible {
+    color: var(--fg);
+    background: rgb(255 255 255 / 0.06);
+  }
+
+  .nav-menu a + a {
+    border-top: 1px solid rgb(255 255 255 / 0.05);
+  }
+
+  @keyframes nav-menu-in {
+    from { opacity: 0; transform: translateY(-4px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-menu { animation: none; }
   }
 
   .main {
@@ -686,9 +826,19 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     box-shadow: 0 0 12px var(--accent);
   }
 
+  @media (min-width: 861px) {
+    .nav-menu {
+      display: none !important;
+    }
+  }
+
   @media (max-width: 860px) {
     .nav-link {
       display: none;
+    }
+
+    .nav-toggle {
+      display: inline-block;
     }
 
     .nav-sep {
