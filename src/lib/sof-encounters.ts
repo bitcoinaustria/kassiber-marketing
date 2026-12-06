@@ -62,7 +62,9 @@ const fragment = `
   ${threshold}
   ${amberPalette}
   void main() {
-    float u=line.x,d=abs(line.y),kind=line.z,arm=line.w;
+    // Round the kind: perspective-correct interpolation of a constant varying can land on
+    // 7.9999 across a tilted quad, and an exact compare would paint the disk as a cream block.
+    float u=line.x,d=abs(line.y),kind=floor(line.z+.5),arm=line.w;
     if(kind==8.) {
       float edge=length(disc)-horizon;
       vec2 fieldPixel=gl_FragCoord.xy*fieldScale/pixelScale;
