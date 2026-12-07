@@ -70,15 +70,16 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
           <a class="nav-link" href={homeLink("#privacy")}>Privacy</a>
           <a class="nav-link" href={homeLink("#faq")}>FAQ</a>
           <a
-            class="nav-icon"
+            class="nav-star"
             href={GITHUB_REPOSITORY_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Kassiber on GitHub"
+            aria-label="Star Kassiber on GitHub"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 007.86 10.93c.58.1.79-.25.79-.56v-2c-3.2.69-3.88-1.37-3.88-1.37-.52-1.33-1.27-1.69-1.27-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.33.96.1-.75.4-1.25.72-1.54-2.55-.29-5.24-1.27-5.24-5.67 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.45.11-3.02 0 0 .96-.31 3.15 1.18a10.96 10.96 0 015.74 0c2.19-1.49 3.15-1.18 3.15-1.18.62 1.57.23 2.73.11 3.02.74.8 1.18 1.83 1.18 3.08 0 4.41-2.7 5.38-5.27 5.66.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.8.56A11.5 11.5 0 0023.5 12C23.5 5.65 18.35.5 12 .5z"/>
+            <svg class="nav-star-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/>
             </svg>
+            <span class="nav-star-label">Star<span class="nav-star-where"> on GitHub</span></span>
           </a>
           <a class="nav-download" href="/download">Download</a>
           <button
@@ -566,8 +567,7 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     margin: 0 4px;
   }
 
-  .nav-link,
-  .nav-icon {
+  .nav-link {
     display: inline-flex;
     align-items: center;
     height: 34px;
@@ -579,12 +579,39 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     transition: color 0.2s ease, background 0.2s ease;
   }
 
-  .nav-icon {
-    padding: 0 10px;
+  /* Secondary CTA beside Download: same shape, glass instead of white. */
+  .nav-star {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    margin-left: 4px;
+    padding: 0 14px 0 12px;
+    border-radius: 9px;
+    background: rgb(255 255 255 / 0.08);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+    color: var(--fg);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .nav-link:hover,
-  .nav-icon:hover {
+  .nav-star-icon {
+    transition: color 0.2s ease, fill 0.2s ease;
+  }
+
+  .nav-star:hover {
+    background: rgb(255 255 255 / 0.13);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  }
+
+  .nav-star:hover .nav-star-icon {
+    color: var(--accent);
+    fill: var(--accent);
+  }
+
+
+  .nav-link:hover {
     color: var(--fg);
     background: rgb(255 255 255 / 0.06);
   }
@@ -844,8 +871,28 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     }
   }
 
+  /* Small phones: wordmark, Star, Download and the menu must fit 360 px. */
+  @media (max-width: 400px) {
+    .nav-brand {
+      padding: 0 8px 0 10px;
+    }
+
+    .nav-star {
+      gap: 5px;
+      padding: 0 10px;
+    }
+
+    .nav-download {
+      padding: 0 12px;
+    }
+  }
+
   @media (max-width: 860px) {
     .nav-link {
+      display: none;
+    }
+
+    .nav-star-where {
       display: none;
     }
 
