@@ -1,15 +1,19 @@
 ---
 /**
- * A real app window that switches between a few screenshots, with a floating
- * pill of tabs on its lower edge. It advances on its own while in view and
- * stops for good once someone picks a tab. A parent may set `--open` (0..1)
- * to tilt the window up out of the page.
+ * A real app window that switches between a few screens, with a floating pill
+ * of tabs on its lower edge. A screen with a `clip` (public/clips/, recorded by
+ * scripts/capture-clips.py) plays it while its tab is active, then hands on to
+ * the next tab; one without waits a fixed dwell. It runs only while in view,
+ * keeps to the posters for reduced motion or Save-Data, and stops advancing
+ * for good once someone picks a tab (that tab's clip then loops). A parent may
+ * set `--open` (0..1) to tilt the window up out of the page.
  */
 interface Shot {
   file: string;
   hero?: string;
   icon?: string;
   alt: string;
+  clip?: string;
 }
 interface Props {
   screens: Shot[];
@@ -26,21 +30,50 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
 <div class:list={["app-screens", { "app-screens--below": !overlap }]}>
   <div class="app-window">
     {screens.map((screen, i) => (
-      <img
+      <div
         class:list={["app-shot", { "is-active": i === 0 }]}
         id={`${idPrefix}-shot-${i}`}
         role="tabpanel"
         aria-labelledby={`${idPrefix}-tab-${i}`}
-        src={`/screens/${screen.file}-1512.webp`}
-        srcset={`/screens/${screen.file}-1512.webp 1512w, /screens/${screen.file}.webp 3024w`}
-        sizes="(max-width: 1200px) 92vw, 1100px"
-        alt={screen.alt}
-        width="1512"
-        height="945"
-        loading={eager && i === 0 ? "eager" : "lazy"}
-        fetchpriority={eager && i === 0 ? "high" : "auto"}
-        decoding="async"
-      />
+      >
+        {screen.clip ? (
+          <>
+            <img
+              src={`/clips/${screen.clip}-1120.webp`}
+              srcset={`/clips/${screen.clip}-1120.webp 1120w, /clips/${screen.clip}.webp 2240w`}
+              sizes="(max-width: 1200px) 92vw, 1100px"
+              alt={screen.alt}
+              width="1120"
+              height="700"
+              loading={eager && i === 0 ? "eager" : "lazy"}
+              fetchpriority={eager && i === 0 ? "high" : "auto"}
+              decoding="async"
+            />
+            <video
+              class="app-clip"
+              data-clip={screen.clip}
+              muted
+              playsinline
+              disablepictureinpicture
+              preload="none"
+              aria-hidden="true"
+              tabindex="-1"
+            ></video>
+          </>
+        ) : (
+          <img
+            src={`/screens/${screen.file}-1512.webp`}
+            srcset={`/screens/${screen.file}-1512.webp 1512w, /screens/${screen.file}.webp 3024w`}
+            sizes="(max-width: 1200px) 92vw, 1100px"
+            alt={screen.alt}
+            width="1512"
+            height="945"
+            loading={eager && i === 0 ? "eager" : "lazy"}
+            fetchpriority={eager && i === 0 ? "high" : "auto"}
+            decoding="async"
+          />
+        )}
+      </div>
     ))}
   </div>
   <div class="app-switch">
@@ -61,15 +94,85 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
 </div>
 
 <script>
-  const DWELL = 6000;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const DWELL = 6000; // a screen without a clip
+  const HOLD = 900; // the last frame of a clip, before the next tab
+  const still = () =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
   for (const root of document.querySelectorAll<HTMLElement>(".app-screens")) {
+    const win = root.querySelector<HTMLElement>(".app-window")!;
     const tabs = [...root.querySelectorAll<HTMLButtonElement>(".app-tab")];
-    const shots = [...root.querySelectorAll<HTMLImageElement>(".app-shot")];
+    const shots = [...root.querySelectorAll<HTMLElement>(".app-shot")];
+    const clips = shots.map((shot) => shot.querySelector<HTMLVideoElement>("video.app-clip"));
+    const rules = tabs.map((tab) => tab.querySelector<HTMLElement>(".app-tab-rule i"));
     let current = 0;
     let timer = 0;
+    let frame = 0;
     let manual = false;
-    const show = (i: number) => {
+    let visible = false;
+
+    // The clip's file for this window's size: 1120 points at 1x, the 2x file above that.
+    const load = (video: HTMLVideoElement) => {
+      if (video.src) return;
+      const name = video.dataset.clip!;
+      video.src = `/clips/${name}${win.clientWidth * devicePixelRatio > 1300 ? "" : "-1120"}.mp4`;
+    };
+
+    // The active pill's rule tracks the clip's own time.
+    const track = () => {
+      cancelAnimationFrame(frame);
+      const video = clips[current];
+      const rule = rules[current];
+      if (!video || !rule) return;
+      const step = () => {
+        if (video.duration) rule.style.transform = `scaleX(${Math.min(1, video.currentTime / video.duration)})`;
+        if (!video.paused) frame = requestAnimationFrame(step);
+      };
+      step();
+    };
+
+    const stop = () => {
+      clearTimeout(timer);
+      timer = 0;
+      cancelAnimationFrame(frame);
+      clips.forEach((video) => video?.pause());
+      root.classList.remove("is-clip");
+    };
+
+    const playing = () => {
+      shots[current].classList.add("is-moving");
+      root.classList.add("is-clip");
+      track();
+    };
+
+    const advance = (after: number) => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => show(current + 1), after);
+    };
+
+    const play = () => {
+      stop();
+      if (!visible) return;
+      const video = clips[current];
+      const moving = !still();
+      root.classList.toggle("is-playing", moving && !manual && !video);
+      if (!video) {
+        if (moving && !manual) advance(DWELL);
+        return;
+      }
+      if (!moving) return;
+      load(video);
+      video.loop = manual;
+      video.play().then(
+        playing,
+        // Autoplay refused (Low Power Mode, a strict browser): stay on the poster, time it like a still.
+        () => { if (!manual) advance(DWELL); },
+      );
+    };
+
+    const show = (i: number, restart = true) => {
+      const prev = current;
       current = (i + tabs.length) % tabs.length;
       tabs.forEach((tab, j) => {
         const on = j === current;
@@ -77,31 +180,57 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
         tab.tabIndex = on ? 0 : -1;
         shots[j].classList.toggle("is-active", on);
         shots[j].setAttribute("aria-hidden", String(!on));
+        if (rules[j]) rules[j]!.style.transform = "";
       });
-      if (manual) root.classList.remove("is-playing");
-      // Restart the progress line on the active tab.
-      const rule = tabs[current].querySelector<HTMLElement>(".app-tab-rule i");
+      // The screen fading out keeps its last frame until it is gone, then rewinds to its poster.
+      if (prev !== current) {
+        window.setTimeout(() => {
+          if (current === prev) return;
+          shots[prev].classList.remove("is-moving");
+          const video = clips[prev];
+          if (video && video.readyState > 0) video.currentTime = 0;
+        }, 700);
+      }
+      const video = clips[current];
+      if (restart && video && video.readyState > 0 && (video.ended || prev !== current)) video.currentTime = 0;
+      // Restart the dwell line (stills) on the active tab.
+      const rule = rules[current];
       if (rule) { rule.style.animation = "none"; void rule.offsetWidth; rule.style.animation = ""; }
+      play();
     };
-    const stop = () => { clearInterval(timer); timer = 0; };
-    const start = () => {
-      if (manual || timer || reduce.matches) return;
-      timer = window.setInterval(() => show(current + 1), DWELL);
-    };
-    root.style.setProperty("--dwell", `${DWELL}ms`);
+
+    clips.forEach((video, i) => video?.addEventListener("ended", () => {
+      if (i === current && !manual) {
+        cancelAnimationFrame(frame);
+        rules[i]!.style.transform = "scaleX(1)";
+        advance(HOLD);
+      }
+    }));
+
     tabs.forEach((tab, i) => {
-      tab.addEventListener("click", () => { manual = true; stop(); show(i); });
+      tab.addEventListener("click", () => { manual = true; root.classList.remove("is-playing"); show(i); });
       tab.addEventListener("keydown", (e) => {
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
         e.preventDefault();
-        manual = true; stop(); show(current + step);
+        manual = true;
+        root.classList.remove("is-playing");
+        show(current + step);
         tabs[current].focus();
       });
     });
+
     new IntersectionObserver(([entry]) => {
-      root.classList.toggle("is-playing", entry.isIntersecting && !manual && !reduce.matches);
-      if (entry.isIntersecting) start(); else stop();
+      visible = entry.isIntersecting;
+      if (visible) {
+        // Pick up where it left off: a clip resumes, a still restarts its dwell.
+        const video = clips[current];
+        if (video && video.currentTime > 0 && !video.ended && !still()) video.play().then(playing, () => {});
+        else show(current, false);
+      } else {
+        stop();
+        root.classList.remove("is-playing");
+      }
     }, { threshold: 0.35 }).observe(root);
     show(0);
   }
@@ -131,14 +260,24 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
   .app-shot {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
     opacity: 0;
     transition: opacity 0.6s var(--ease-out);
   }
 
   .app-shot.is-active { opacity: 1; }
+
+  .app-shot img,
+  .app-clip {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The clip covers its poster once it is actually playing, so a slow load never flashes black. */
+  .app-clip { opacity: 0; }
+  .app-shot.is-moving .app-clip { opacity: 1; }
 
   /* A floating pill, like the site nav, resting on the window's lower edge. */
   .app-switch {
@@ -229,7 +368,8 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
     transform-origin: left;
   }
 
-  .app-screens.is-playing .app-tab[aria-selected="true"] .app-tab-rule { opacity: 1; }
+  .app-screens.is-playing .app-tab[aria-selected="true"] .app-tab-rule,
+  .app-screens.is-clip .app-tab[aria-selected="true"] .app-tab-rule { opacity: 1; }
 
   .app-screens.is-playing .app-tab[aria-selected="true"] .app-tab-rule i {
     animation: app-dwell var(--dwell, 6s) linear both;

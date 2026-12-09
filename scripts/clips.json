@@ -1,0 +1,128 @@
+{
+  "size": "1120x700",
+  "clips": {
+    "overview": {
+      "scene": ["--scene", "route", "--route", "/overview"],
+      "start": [860, 330],
+      "poster": 0,
+      "end": 11.5,
+      "steps": [
+        { "t": 0.3, "to": [700, 420], "dur": 0.6 },
+        { "t": 1.0, "scroll": -330, "dur": 1.1 },
+        { "t": 2.4, "to": "chart-plot", "at": [0.05, 0.42], "dur": 0.7 },
+        { "t": 3.2, "to": "chart-plot", "at": [0.95, 0.42], "dur": 2.8, "ease": "linear" },
+        { "t": 6.3, "to": "chart-plot", "at": [0.42, 0.5], "dur": 0.7 },
+        { "t": 7.2, "drag": [250, 0], "dur": 0.9 },
+        { "t": 8.6, "to": "chart-plot", "at": [0.62, 0.42], "dur": 0.8 },
+        { "t": 10.2, "key": "0" }
+      ]
+    },
+    "add": {
+      "scene": ["--scene", "wallets-add"],
+      "start": [840, 610],
+      "poster": 0,
+      "end": 10.5,
+      "steps": [
+        { "t": 0.4, "to": "add-category-nodes", "dur": 0.8 },
+        { "t": 1.3, "tap": true },
+        { "t": 2.1, "to": "add-category-exchanges", "dur": 0.5 },
+        { "t": 2.7, "tap": true },
+        { "t": 3.6, "to": "add-search", "at": [0.3, 0.5], "dur": 0.7 },
+        { "t": 4.4, "tap": true },
+        { "t": 4.8, "type": "bit", "every": 0.14 },
+        { "t": 6.2, "to": "add-source-bitcoin-core", "at": [0.35, 0.5], "dur": 0.7 },
+        { "t": 7.0, "tap": true },
+        { "t": 8.0, "to": "add-source-bitbox", "at": [0.35, 0.5], "dur": 0.6 },
+        { "t": 8.7, "tap": true }
+      ]
+    },
+    "swap": {
+      "scene": ["--scene", "xfer-swap"],
+      "start": [700, 640],
+      "poster": 0,
+      "end": 10.5,
+      "steps": [
+        { "t": 0.4, "to": [560, 200], "dur": 0.8 },
+        { "t": 1.6, "to": [520, 400], "dur": 0.7 },
+        { "t": 2.4, "scroll": -260, "dur": 1.2 },
+        { "t": 4.2, "to": [610, 330], "dur": 0.8 },
+        { "t": 5.4, "to": [860, 380], "dur": 1.0 },
+        { "t": 6.8, "scroll": -300, "dur": 1.2 },
+        { "t": 8.4, "to": [700, 520], "dur": 0.8 }
+      ]
+    },
+    "reports": {
+      "scene": ["--scene", "route", "--route", "/reports"],
+      "start": [760, 600],
+      "poster": 0,
+      "end": 11.5,
+      "steps": [
+        { "t": 0.3, "to": [680, 430], "dur": 0.6 },
+        { "t": 1.0, "scroll": -420, "dur": 1.4 },
+        { "t": 3.4, "scroll": -420, "dur": 1.4 },
+        { "t": 5.8, "scroll": -460, "dur": 1.4 },
+        { "t": 7.6, "to": "rep-fmt-tax", "dur": 0.8 },
+        { "t": 8.6, "tap": true }
+      ]
+    },
+    "ask": {
+      "parts": [
+        {
+          "scene": ["--scene", "assistant-model"],
+          "start": [860, 620],
+          "end": 7.6,
+          "steps": [
+            { "t": 0.4, "to": "asst-picker-page", "at": [0.6, 0.5], "dur": 0.8 },
+            { "t": 1.3, "tap": true },
+            { "t": 3.2, "key": "Escape" },
+            { "t": 3.4, "to": "asst-input-page", "at": [0.3, 0.5], "dur": 0.6 },
+            { "t": 4.1, "tap": true },
+            { "t": 4.4, "type": "Which transfers still need a match?", "every": 0.055 },
+            { "t": 6.6, "to": "asst-send-page", "dur": 0.5 },
+            { "t": 7.25, "tap": true }
+          ]
+        },
+        {
+          "scene": ["--scene", "assistant-thread-replay"],
+          "end": 14.5,
+          "steps": [
+            { "t": 0.4, "to": [1080, 560], "dur": 1.0 }
+          ]
+        }
+      ],
+      "poster": 0
+    },
+    "figures": {
+      "scene": ["--scene", "assistant-thread-showcase"],
+      "start": [760, 600],
+      "poster": 0,
+      "end": 14.0,
+      "steps": [
+        { "t": 0.3, "to": [690, 380], "dur": 0.6 },
+        { "t": 1.0, "scroll": 560, "dur": 1.4 },
+        { "t": 2.8, "to": "asst-visual-v1-chart", "at": [0.08, 0.5], "dur": 0.6 },
+        { "t": 3.5, "to": "asst-visual-v1-chart", "at": [0.92, 0.5], "dur": 2.0, "ease": "linear" },
+        { "t": 5.8, "to": "asst-visual-v1-range-3m", "dur": 0.6 },
+        { "t": 6.5, "tap": true },
+        { "t": 7.8, "to": "asst-visual-v1-range-all", "dur": 0.4 },
+        { "t": 8.3, "tap": true },
+        { "t": 9.2, "to": [690, 420], "dur": 0.5 },
+        { "t": 9.8, "scroll": -300, "dur": 1.2 },
+        { "t": 11.6, "to": "asst-visual-v5", "at": [0.25, 0.62], "dur": 0.6 },
+        { "t": 12.3, "to": "asst-visual-v5", "at": [0.8, 0.62], "dur": 1.6, "ease": "linear" }
+      ]
+    },
+    "consent": {
+      "scene": ["--scene", "assistant-thread-consent"],
+      "start": [860, 620],
+      "poster": 0,
+      "end": 7.0,
+      "steps": [
+        { "t": 0.8, "to": "asst-approval-cc2-more", "dur": 0.9 },
+        { "t": 2.4, "to": "asst-approval-cc2-approve", "dur": 0.5 },
+        { "t": 3.5, "tap": true },
+        { "t": 4.2, "to": [880, 300], "dur": 0.8 }
+      ]
+    }
+  }
+}
