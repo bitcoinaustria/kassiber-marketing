@@ -123,8 +123,4 @@ snap xfer-swap    --scene xfer-swap
 snap graph-full   --scene graph-full
 snap reports      --scene route --route /reports
 snap egress       --scene reports-egress-sample
-# The assistant: its figures on its own page, then beside the Overview as a
-# side panel (the work timeline opened up, and an Allow / Deny request).
-snap assistant         --scene assistant-thread-showcase
-snap assistant-panel   --scene assistant-panel-worked-open
-snap assistant-consent --scene assistant-panel-consent
+# The assistant is on the homepage as clips: scripts/capture-clips.py.

@@ -29,6 +29,12 @@ pnpm run dev
 - Every screenshot is the real desktop app. `scripts/capture-screens.sh
   <kassiber checkout>` re-renders them headlessly from the app's bundled demo
   book (needs release builds of `kassiber` and `kassiber-desktop`).
+- The homepage windows play clips of the app in use. `scripts/capture-clips.py
+  <kassiber checkout> [clip ...]` records them from the same demo book: each
+  clip in `scripts/clips.json` is a scene plus timed steps (pointer moves to
+  element keys, clicks, typing, scrolls, drags), replayed headlessly, with the
+  pointer and traffic lights drawn on by ffmpeg. Set `KASSIBER_CLIPS_WORK=<dir>`
+  to keep the book between runs while tuning a script.
 - The mark and wordmark geometry in `src/lib/brand.ts` is copied from the
   app repository's icon and wordmark SVGs.
 

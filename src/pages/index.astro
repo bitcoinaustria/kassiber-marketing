@@ -8,14 +8,19 @@ import AppScreens from "../components/AppScreens.astro";
 import SofFlow from "../components/SofFlow.astro";
 import Wordmark from "../components/Wordmark.astro";
 import { GITHUB_REPOSITORY_URL, SKILL_REPOSITORY_URL } from "../lib/site";
-import { SCREENS } from "../lib/screens";
+import { SCREENS, clip } from "../lib/screens";
 
-const HERO_SCREENS = SCREENS.filter((screen) => screen.hero);
+// Each homepage tab plays a clip of the real app (see CLIPS); its poster is the clip's first frame.
+const HERO_CLIP: Record<string, string> = { overview: "overview", add: "add", transactions: "swap", reports: "reports" };
+const HERO_SCREENS = SCREENS.filter((screen) => screen.hero).map((screen) => {
+  const { file, alt } = clip(HERO_CLIP[screen.file]);
+  return { ...screen, clip: file, alt };
+});
 const ASSISTANT_SCREENS = [
-  { file: "assistant", hero: "Answers", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", alt: "The Kassiber assistant answering a question about the book with figures drawn from local data" },
-  { file: "assistant-panel", hero: "Steps", icon: "M3 5l2 2 4-4M3 17l2 2 4-4M13 6h8M13 12h8M13 18h8", alt: "Kassiber's assistant beside the Overview, showing each step it took to answer" },
-  { file: "assistant-consent", hero: "Permission", icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4", alt: "The assistant asks before it contacts the network: Allow or Deny" },
-];
+  { file: "assistant", clip: "ask", hero: "Answers", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
+  { file: "assistant-figures", clip: "figures", hero: "Figures", icon: "M3 3v18h18M8 17v-4M13 17V8M18 17v-6" },
+  { file: "assistant-consent", clip: "consent", hero: "Permission", icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" },
+].map((screen) => ({ ...screen, alt: clip(screen.clip).alt }));
 
 const CONNECTORS = [
   { logo: "/harnesses/bitcoin.svg", name: "Bitcoin Core", how: "Your own node" },
