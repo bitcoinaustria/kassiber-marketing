@@ -3,6 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import CopyCommand from "../components/CopyCommand.astro";
 import DitherField from "../components/DitherField.astro";
 import DownloadButton from "../components/DownloadButton.astro";
+import FilmModal from "../components/FilmModal.astro";
 import Mark from "../components/Mark.astro";
 import AppScreens from "../components/AppScreens.astro";
 import SofFlow from "../components/SofFlow.astro";
@@ -77,10 +78,7 @@ const manifestoWords = MANIFESTO.map((p) =>
       </p>
       <div class="hero-actions">
         <DownloadButton id="download-btn" />
-        <a class="btn btn-ghost btn-lg" href={GITHUB_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
-          View source
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
-        </a>
+        <FilmModal />
       </div>
       <p class="hero-boundary">Watch-only. Never holds private keys. Your descriptors stay on your machine.</p>
     </div>

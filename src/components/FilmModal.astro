@@ -1,0 +1,205 @@
+---
+/**
+ * The announcement video: a button that opens a window with the film's poster (a copy
+ * on this site). Nothing loads from YouTube until someone presses play inside
+ * it; then the privacy-enhanced (youtube-nocookie.com) player replaces the
+ * poster. Closing the window removes the player again.
+ */
+interface Props {
+  id?: string;
+}
+const { id = "film" } = Astro.props;
+const VIDEO_ID = "V3L4aMRmyP4";
+const TITLE = "Kassiber 1.0 alpha: the announcement";
+---
+
+<button type="button" class="btn btn-ghost btn-lg film-open" data-film-open={id}>
+  <svg class="film-open-icon" width="22" height="16" viewBox="0 0 28 20" aria-hidden="true"><path fill="currentColor" d="M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9z"/><path fill="#171717" d="M11.2 14.3 18.5 10l-7.3-4.3z"/></svg>
+  Watch announcement
+  <span class="film-open-time">2:45</span>
+</button>
+
+<dialog class="film-dialog" id={id} aria-label={TITLE} data-video={VIDEO_ID} data-title={TITLE}>
+  <div class="film-body">
+    <div class="film-frame">
+      <button type="button" class="film-play" aria-label="Play the announcement from YouTube">
+        <img src="/film/kassiber-alpha-film.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" />
+        <span class="film-play-button" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        </span>
+      </button>
+    </div>
+    <p class="film-note">
+      Plays from YouTube in privacy-enhanced mode. Nothing loads from YouTube until you press play;
+      then Google receives your IP address. <a href="/privacy-policy#website">Privacy policy</a>
+    </p>
+  </div>
+  <button type="button" class="film-close" aria-label="Close">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</dialog>
+
+<script>
+  for (const dialog of document.querySelectorAll<HTMLDialogElement>(".film-dialog")) {
+    const frame = dialog.querySelector<HTMLElement>(".film-frame")!;
+    const poster = dialog.querySelector<HTMLButtonElement>(".film-play")!;
+    const open = document.querySelector<HTMLButtonElement>(`[data-film-open="${dialog.id}"]`);
+
+    const play = () => {
+      const iframe = document.createElement("iframe");
+      const params = new URLSearchParams({ autoplay: "1", rel: "0", playsinline: "1" });
+      iframe.src = `https://www.youtube-nocookie.com/embed/${dialog.dataset.video}?${params}`;
+      iframe.title = dialog.dataset.title ?? "";
+      iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = "strict-origin-when-cross-origin";
+      poster.hidden = true;
+      frame.append(iframe);
+      iframe.focus();
+    };
+
+    // Closing stops the video: the player goes, the poster comes back.
+    const reset = () => {
+      frame.querySelector("iframe")?.remove();
+      poster.hidden = false;
+    };
+
+    open?.addEventListener("click", () => dialog.showModal());
+    poster.addEventListener("click", play);
+    dialog.querySelector(".film-close")?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("close", reset);
+    // A click on the backdrop (outside the video and its note) closes it too.
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog || e.target === dialog.querySelector(".film-body")) dialog.close();
+    });
+  }
+</script>
+
+<style>
+  /* YouTube's mark, one colour like the Apple mark on the download button beside it. */
+  .film-open-icon {
+    flex: none;
+    color: var(--fg);
+  }
+
+  .film-open-time {
+    color: var(--fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .film-dialog {
+    margin: auto;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--fg);
+    overflow: hidden;
+  }
+
+  .film-dialog::backdrop {
+    background: rgb(0 0 0 / 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .film-body {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    padding: 64px clamp(12px, 4vw, 72px);
+  }
+
+  .film-frame {
+    position: relative;
+    width: min(1120px, 92vw, calc((100vh - 180px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    outline: 1px solid rgb(255 255 255 / 0.12);
+    outline-offset: -1px;
+    box-shadow: 0 -30px 120px -30px rgb(247 147 26 / 0.45), 0 50px 100px -30px #000;
+  }
+
+  /* The player is made by the script, so it carries no scoped-style attribute. */
+  .film-frame :global(iframe),
+  .film-play,
+  .film-play img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .film-frame :global(iframe) { outline: none; }
+
+  .film-play {
+    padding: 0;
+    cursor: pointer;
+    background: #000;
+  }
+
+  .film-play img { object-fit: cover; }
+
+  .film-play-button {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    padding-left: 4px;
+    border-radius: 999px;
+    color: #171717;
+    background: var(--fg);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4) inset, 0 16px 50px -10px rgb(247 147 26 / 0.7);
+    transition: transform 0.25s var(--ease-out), background 0.2s ease;
+  }
+
+  .film-play:hover .film-play-button,
+  .film-play:focus-visible .film-play-button {
+    transform: scale(1.06);
+    background: #fff;
+  }
+
+  .film-play:focus-visible { outline: none; }
+
+  .film-note {
+    max-width: 640px;
+    color: var(--fg-muted);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: center;
+  }
+
+  .film-note a {
+    color: var(--fg-dim);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .film-close {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.08);
+    border: 1px solid rgb(255 255 255 / 0.14);
+  }
+
+  .film-close:hover { background: rgb(255 255 255 / 0.14); }
+</style>
