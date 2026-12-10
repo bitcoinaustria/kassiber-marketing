@@ -25,8 +25,9 @@ import sys
 import tempfile
 
 SITE = pathlib.Path(__file__).resolve().parent.parent
-SPEC = json.loads((SITE / "scripts" / "clips.json").read_text())
-OUT = SITE / "public" / "clips"
+# KASSIBER_CLIPS_SPEC=<file> records the clips of another script file (a one-off share clip, say).
+SPEC = json.loads(pathlib.Path(os.environ.get("KASSIBER_CLIPS_SPEC", SITE / "scripts" / "clips.json")).read_text())
+OUT = pathlib.Path(os.environ.get("KASSIBER_CLIPS_OUT", SITE / "public" / "clips"))  # KASSIBER_CLIPS_OUT=<dir> writes elsewhere
 FPS = 30
 SCALE = 2
 
@@ -111,7 +112,21 @@ class Part:
         for f in data.glob(".operator-owner.lock*"):
             f.unlink()
         cmd = [self.env["UI"], "--data-root", str(data), "--size", self.size, *self.spec["scene"], *args]
-        run(cmd, cwd=self.env["WORK"], env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        env = self.env
+        # "network": a part that talks to a live service (an AI provider on this machine, say), so it
+        # runs without KASSIBER_NO_EGRESS; "realtime" then holds each frame to the wall clock, so
+        # answers arrive at the pace they really did.
+        if self.spec.get("network"):
+            env = {k: v for k, v in env.items() if k != "KASSIBER_NO_EGRESS"}
+        # The desktop saves its preferences on the way out (open panels, the last route): put them
+        # back, so a probe never leaves the recording a different starting state.
+        prefs = pathlib.Path(self.env["KASSIBER_DESKTOP_PREFS_FILE"])
+        saved = prefs.read_bytes() if prefs.exists() else None
+        try:
+            run(cmd, cwd=self.env["WORK"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        finally:
+            if saved is not None:
+                prefs.write_bytes(saved)
 
     # -- the element tree at time t (for key targets)
     def tree(self, t, events):
@@ -199,7 +214,8 @@ class Part:
         script.write_text(json.dumps({"events": events}))
         raw = work / f"{self.tag}-raw.mp4"
         raw.unlink(missing_ok=True)
-        self.ui("--scale", str(SCALE), "--fps", str(FPS), "--script", str(script), "--video", str(raw))
+        live = ["--realtime"] if self.spec.get("realtime") else []
+        self.ui("--scale", str(SCALE), "--fps", str(FPS), *live, "--script", str(script), "--video", str(raw))
         return raw, segs, end_pos
 
 
@@ -269,7 +285,7 @@ class Clip:
         run(["cwebp", "-quiet", "-q", "80", "-resize", str(self.w), "0", str(png), "-o",
              str(OUT / f"{self.name}-{self.w}.webp")])
         sizes = " ".join(f"{(OUT / f).stat().st_size // 1024}K" for f in (f"{self.name}.mp4", f"{self.name}-{self.w}.mp4"))
-        print(f"public/clips/{self.name}.mp4  {offset:.1f}s  {sizes}")
+        print(f"{OUT / self.name}.mp4  {offset:.1f}s  {sizes}")
 
 
 def book_key(text):
