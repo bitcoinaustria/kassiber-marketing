@@ -11,7 +11,7 @@ export type View = {
   focal: number;
 };
 const center = [-1.5, -1.7, -13] as const;
-const winding = (radius: number) => 1.65 * Math.log(1 + radius * 0.17);
+const winding = (radius: number) => 2.65 * Math.log(1 + radius * 0.22);
 
 const planeVertex = `
   attribute vec2 position;
@@ -69,21 +69,21 @@ const planeFragment = `
     float blur=smoothstep(15.,52.,travel)*1.8;
     float clumps=.52*noise(p*1.72)+.30*texture2D(grain,p*4.25/256.,blur).r+.18*texture2D(grain,p*11.4/256.,blur).r;
     float silk=noise(p*9.+8.*n);
-    float wind=1.65*log(1.+r*.17);
-    float phase=angle-wind+(n-.5)*.40+(clumps-.5)*.24+.12*sin(2.*angle+r*.19);
-    float arms=.5+.5*cos(phase*3.);
-    float ribs=.5+.5*cos(phase*15.+(n-.5)*3.8+.70*sin(angle*3.+r*.22));
-    float lane=pow(arms,3.8)*(.48+.64*ribs);
-    float veil=exp(-r*.049)*(.18+.49*arms);
-    float light=veil + exp(-r*.045)*lane*(.61+1.6*clumps);
-    light*=.25+1.7*clumps*clumps+.52*n;
-    float dust=pow(.5+.5*cos(phase*3.-.69+(silk-.5)*.45),15.);
-    light*=1.-dust*(.33+.36*n);
-    light+=.81*exp(-r*.44)+.27*exp(-r*r*.11)+bulge*(.54+.64*clumps);
-    light*=1.-smoothstep(41.,78.,r);
-    float tidal=cos(angle-wind+.43);
-    float blue=smoothstep(.57,.98,tidal)*smoothstep(3.,10.,r);
-    blue=max(blue,.80*exp(-dot((p-vec2(2.,11.))/vec2(9.,6.),(p-vec2(2.,11.))/vec2(9.,6.))));
+    // Two winding arms, with narrow bright ridges and dark dust lanes.
+    // The projected stars below use the same logarithmic spiral.
+    float wind=2.65*log(1.+r*.22);
+    float phase=angle-wind+(n-.5)*.24+(clumps-.5)*.18+.08*sin(2.*angle+r*.19);
+    float arms=.5+.5*cos(phase*2.);
+    float ribs=.5+.5*cos(phase*24.+(n-.5)*3.2+.65*sin(angle*3.+r*.22));
+    float lane=pow(arms,6.)*(.25+.75*ribs);
+    float veil=exp(-r*.049)*(.12+.46*arms);
+    float light=veil + exp(-r*.047)*lane*(.73+1.94*clumps);
+    light*=.19+1.58*clumps*clumps+.52*n;
+    float dust=pow(.5+.5*cos(phase*2.-.54+(silk-.5)*.32),24.);
+    light*=1.-dust*(.41+.38*n);
+    light+=1.36*exp(-r*.57)+.45*exp(-r*r*.11)+bulge*(.42+.47*clumps);
+    light*=1.-smoothstep(36.,65.,r);
+    float blue=smoothstep(.35,.94,cos(angle-wind+.25))*smoothstep(2.,11.,r);
     // A tilted ribbon rises above the disc between the two swap gates.
     // Its separate plane gives the close pass a different parallax from the galaxy.
     float den=ray.y+.063*ray.x-.041*ray.z;
@@ -103,9 +103,9 @@ const planeFragment = `
 
     // Seen from within the Liquid layer, its foreground dust filters the
     // distant warm arms. The sky above the sheet retains its original colour.
-    float inside=immersion*(1.-smoothstep(.42,.82,uv.y));
-    blue=mix(blue,.98,inside*(.70+.24*band));
-    light+=inside*sheetLight*.20;
+    float inside=immersion*(1.-smoothstep(.68,1.12,uv.y));
+    blue=mix(blue,.98,inside*(.92+.08*band));
+    light+=inside*(sheetLight*.47+.08);
     float v=light*dim;
     float levels=floor(min(1.55,v*1.22/(1.+v*.24))*9.+bayer())/9.;
     vec3 warm=amber(levels);
@@ -154,12 +154,10 @@ const pointFragment = `
   precision mediump float;
   varying vec3 color;
   varying float density;
-  ${threshold}
   void main() {
     vec2 p=gl_PointCoord*2.-1.;
     float light=exp(-2.2*dot(p,p))*density;
-    float q=floor(light*4.+bayer())*.25;
-    gl_FragColor=vec4(color*q,1.);
+    gl_FragColor=vec4(color*light,1.);
   }`;
 
 export function program(
@@ -272,10 +270,10 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
       // Thin lens equation beta = theta - thetaE^2 / theta. A compact
       // falloff preserves the surrounding field. The Einstein annulus samples
       // along its tangent to stretch individual grains into image arcs.
-      float bend=1.28*lens.w*exp(-.19*r2)/max(.23,r2);
+      float bend=1.38*lens.w*exp(-.17*r2)/max(.23,r2);
       vec2 source=uv-(uv-lens.xy)*bend;
       float annulus=exp(-3.3*abs(r2-1.04))*lens.w;
-      vec2 tangent=vec2(-delta.y/aspect,delta.x)*(.17*annulus);
+      vec2 tangent=vec2(-delta.y/aspect,delta.x)*(.24*annulus);
       vec3 mid=texture2D(field,source).rgb;
       vec3 ends=max(texture2D(field,source-tangent).rgb,texture2D(field,source+tangent).rgb);
       float shade=1.-.75*lens.w*exp(-.30*r2);
@@ -327,11 +325,11 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
   const samples = new Float32Array(count * 6);
   for (let i = 0; i < count; i++) {
     const radius = 1.5 + rand() ** 1.25 * 53;
-    const arm = i % 3,
+    const arm = i % 2,
       angle =
         winding(radius) +
-        (arm * Math.PI * 2) / 3 +
-        normal() * (i % 5 === 0 ? 0.85 : 0.19);
+        arm * Math.PI +
+        normal() * (i % 5 === 0 ? 1.05 : 0.23);
     const x = Math.cos(angle) * radius,
       z = Math.sin(angle) * radius;
     const height = normal() * (i % 6 === 0 ? 2.45 : 0.43 + radius * 0.016);
@@ -346,7 +344,7 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
         center[0] + x,
         center[1] + height,
         center[2] + z,
-        0.028 + 0.2 * rand() ** 4,
+        0.028 + 0.14 * rand() ** 5,
         blue,
         0.12 + 0.7 * rand() ** 2,
       ],
@@ -407,7 +405,6 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
     h: number,
     scale: number,
     dim: number,
-    detail: number,
     liquidDepth: number,
     jump: number,
   ) {
@@ -426,7 +423,7 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
         null,
       );
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.framebufferTexture2D(
@@ -449,12 +446,8 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
     baseLayout.bind();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     baseLayout.end();
-    bind(points, view, w, h, scale, dim);
-    pointLayout.bind();
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.drawArrays(gl.POINTS, 0, Math.floor(count * detail));
-    pointLayout.end();
     if (Math.abs(jump) > 0.015) {
       bind(streaks, view, w, h, scale, dim);
       gl.uniform1f(jumpUniform, jump);
@@ -489,5 +482,15 @@ export function createField(gl: WebGLRenderingContext, compact: boolean) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     layout.end();
   }
-  return { render, display };
+  // Keep individual stars crisp when the procedural dust uses a smaller buffer.
+  function stars(view: View, scale: number, dim: number, detail: number) {
+    if (dim < .01) return;
+    bind(points, view, gl.drawingBufferWidth, gl.drawingBufferHeight, scale, dim);
+    pointLayout.bind();
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.POINTS, 0, Math.floor(count * detail));
+    pointLayout.end();
+  }
+  return { render, display, stars };
 }

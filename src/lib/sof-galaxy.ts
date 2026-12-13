@@ -13,9 +13,16 @@ import {
   travelled,
 } from "./sof-route";
 
-const chapter = [0, 0.156, 0.759, 0.916, 1];
-const landings = [0, 0.244, 0.879, 0.993];
-export async function startGalaxy(root: HTMLElement) {
+// Give the wallet record a little extra time as the other outputs fade.
+const timeline = [[0, 0], [.45, .51], [.52, .56], [.63, .61], [.78, .756], [1, .92]];
+function phase(scroll: number) {
+  const i = timeline.findIndex(([at]) => scroll <= at);
+  if (i <= 0) return 0;
+  const [a, from] = timeline[i - 1], [b, to] = timeline[i];
+  return mix(from, to, (scroll - a) / (b - a));
+}
+
+export async function startGalaxy(root: HTMLElement, motion: MediaQueryList) {
   const stage = root.querySelector<HTMLElement>(".sof-stage")!;
   const canvas = root.querySelector<HTMLCanvasElement>(".dust")!;
   const gl = canvas.getContext("webgl", {
@@ -31,7 +38,6 @@ export async function startGalaxy(root: HTMLElement) {
   const disk = new Image();
   disk.src = "/sof-black-hole.webp";
   await disk.decode();
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const lowEnd =
     navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 4;
   const compact = innerWidth < 701 || lowEnd;
@@ -46,29 +52,31 @@ export async function startGalaxy(root: HTMLElement) {
   const drawEncounters = createEncounters(gl, disk);
 
   const title = root.querySelector<HTMLElement>(".sof-heading-wrap")!;
-  const report = root.querySelector<HTMLElement>(".sof-report")!;
-  const mapStops = [...root.querySelectorAll<HTMLElement>(".doc-stop")];
-  const transfer = root.querySelector<SVGSVGElement>(".transfer")!;
-  const transferPath = transfer.querySelector("path")!;
-  const labels = [...root.querySelectorAll<HTMLElement>(".stop-label")];
-  const notes = labels.map((label) =>
-    label.querySelector<HTMLElement>(".stop-note")!,
-  );
-  const checks = [...root.querySelectorAll<SVGSVGElement>(".hop-check")];
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>(".sof-tab")];
-  const panels = [...root.querySelectorAll<HTMLElement>(".sof-caption")];
-  const rules = tabs.map((tab) =>
-    tab.querySelector<HTMLElement>(".tab-rule i")!,
-  );
+  const outputs = root.querySelector<SVGSVGElement>(".outputs")!;
+  const arms = [...outputs.querySelectorAll(".output")].map(group => ({
+    path: group.querySelector("path")!, tip: group.querySelector(".output-tip")!,
+  }));
+  const payoff = root.querySelector<HTMLElement>(".payoff")!;
+  const preview = root.querySelector<SVGSVGElement>(".route-preview")!;
+  const previewPath = preview.querySelector("path")!;
+  const samples = Array.from({ length: 49 }, (_, i) => route(i / 8));
+  const markers = [...root.querySelectorAll<HTMLElement>(".waypoint")].map(el => ({
+    el,
+    label: el.querySelector<HTMLElement>(".stop-label")!,
+    note: el.querySelector<HTMLElement>(".stop-note")!,
+  }));
+  const dates = [
+    "Jul 2025 · €20,000", "Jun · Wallet record", "May · BTC received", "Apr · L-BTC received",
+    "Mar 2025", "Feb · 0.25 BTC", "Feb 2025 · €10,000",
+  ];
   let w = 1,
     h = 1,
     top = 0,
     runway = 1,
     pixelScale = 1,
-    fieldScale = compact ? 0.34 : 0.32,
+    fieldScale = 1,
     detail = 1;
-  let active = -1,
-    previous = -1,
+  let previous = -1,
     lastTime = 0,
     slowTime = 0,
     frame = 0,
@@ -76,16 +84,28 @@ export async function startGalaxy(root: HTMLElement) {
     lost = false;
   let fieldKey = NaN;
 
-  function select(index: number) {
-    if (index === active) return;
-    active = index;
-    tabs.forEach((tab, i) => {
-      tab.setAttribute("aria-selected", String(index === i));
-      tab.tabIndex = index === i ? 0 : -1;
-      panels[i].hidden = index !== i;
-      rules[i].style.transform = i < index ? "scaleX(1)" : "scaleX(0)";
+  // Project the numbered paths around the same lens as the accretion disk.
+  function showOutputs(p: number, x: number, y: number, radius: number) {
+    const appear = ramp(.524, .56, p);
+    const alpha = appear * (1 - ramp(.634, .656, p));
+    outputs.style.opacity = String(alpha);
+    if (!alpha) return;
+    const selected = ramp(.564, .588, p);
+    outputs.style.setProperty("--selection", String(selected));
+    const size = Math.min(w * .37, h * .21, radius * 2.8);
+    const orbit = 2.6 + 1.05 * ramp(.52, .64, p);
+    arms.forEach(({path, tip}, i) => {
+      const a = orbit + (i - 2) * Math.PI * .4;
+      const point = (r: number, t: number) =>
+        [x + r * Math.cos(t), y + r * Math.sin(t) * .81];
+      const start = point(radius * 1.3, a - 1.4);
+      const mid = point(size * 1.05, a - .8);
+      const end = point(size * (.72 + .28 * appear), a);
+      path.setAttribute("d", `M${start} Q${mid} ${end}`);
+      tip.setAttribute("transform", `translate(${end})`);
     });
   }
+
   function measure() {
     if (motion.matches || lost) return;
     const rect = root.getBoundingClientRect(),
@@ -95,88 +115,71 @@ export async function startGalaxy(root: HTMLElement) {
     w = bounds.width;
     h = bounds.height;
     if (!w || !h) return;
-    pixelScale = Math.min(devicePixelRatio || 1, w < 701 ? 1.5 : 1.15);
+    // Bound the full-screen lens pass and the procedural dust separately.
+    // The labels and wallet outputs stay at native resolution.
+    const area = w * h;
+    pixelScale = Math.min(devicePixelRatio || 1, w <= 700 ? 1.25 : 1, Math.sqrt(1_250_000 / area));
+    fieldScale = Math.min(compact ? .34 : .32, Math.sqrt(112_000 / area)) * Math.sqrt(detail);
     const cw = Math.round(w * pixelScale),
       ch = Math.round(h * pixelScale);
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
-    // After the pullback the camera is fixed. Measure the page entrance once.
-    const sale = project(nodes[0], camera(1, 6, w, h), w, h);
-    const mobile = w <= 700;
-    // The report lists purchase first, so Sale is the last row.
-    const receivingStop = mapStops[mapStops.length - 1].getBoundingClientRect();
-    const x = receivingStop.left + receivingStop.width / 2 - bounds.left;
-    const y = receivingStop.top + receivingStop.height / 2 - bounds.top;
-    transferPath.setAttribute(
-      "d",
-      `M${sale.x} ${sale.y} C${Math.min(w - 6, sale.x + 45)} ${sale.y + 32}, ${mobile ? Math.min(w - 6, x + 62) : x - 54} ${y + 4}, ${x} ${y}`,
-    );
     fieldKey = NaN;
     previous = -1;
     lastTime = 0;
     wake();
   }
   function markStops(view: View, p: number, t: number, radius: number) {
-    const overview = p >= 0.842,
-      compact = w <= 700;
-    labels.forEach((label, i) => {
-      const near = Math.abs(t - i);
-      const endpoint = stops[i].kind === "endpoint";
-      const inFlight = p < 0.762 && near < (i === 4 ? 0.73 : 0.51);
-      const show = inFlight || (overview && (w > 1120 || endpoint));
-      if (!show) {
-        if (label.style.visibility === "visible")
-          label.style.visibility = "hidden";
+    // The opening guide projects the same world coordinates as the flight.
+    const guide = 1 - ramp(.045, .10, p);
+    preview.style.opacity = String(.68 * guide);
+    if (guide) {
+      previewPath.setAttribute("d", samples.map((point, i) => {
+        const { x, y } = project(point, view, w, h);
+        return (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+      }).join(""));
+    }
+
+    const overview = p >= .842;
+    const vertical = overview && w <= 700;
+    markers.forEach(({el, label, note}, i) => {
+      const current = !overview && p < .762 && Math.round(t) === i;
+      const hint = !current && guide > 0;
+      if (!(overview || current || hint)) {
+        el.style.visibility = "hidden";
         return;
       }
       const q = project(nodes[i], view, w, h);
-      if (q.z < 0.5 || q.x < 0 || q.x > w || q.y < h * 0.07 || q.y > h * 0.87) {
-        label.style.visibility = "hidden";
+      if (q.z < .5 || q.x < 0 || q.x > w || q.y < 60 || q.y > h - 60) {
+        el.style.visibility = "hidden";
         return;
       }
-      const note = "";
-      let lift = 30;
-      if (overview) {
-        lift = i % 2 === 0 ? 17 : -19;
-      } else if (i === 4) {
-        lift = radius * 1.72 + 42;
-      } else if (i === 1) {
-        lift = 68;
-      }
-      if (notes[i].textContent !== note) notes[i].textContent = note;
-      const x = Math.max(
-        compact ? 54 : 69,
-        Math.min(w - (compact ? 53 : 76), q.x),
-      );
-      label.style.visibility = "visible";
-      label.style.transform = `translate3d(${x.toFixed(1)}px,${(q.y - lift).toFixed(1)}px,0) translate(-50%,-100%)`;
-      label.classList.toggle("overview", overview);
-    });
-    checks.forEach((check, index) => {
-      const i = index === 0 ? 1 : 4;
-      const at = i === 1 ? 0.251 : 0.611;
-      const amount = ramp(at, at + 0.012, p);
-      const q = project(
-        i === 4 && !overview ? route(4.53) : nodes[i],
-        view,
-        w,
-        h,
-      );
-      const seen =
-        (overview || Math.abs(t - i) < 0.48) &&
-        amount > 0 &&
-        q.z > 0.5 &&
-        q.x > 0 &&
-        q.x < w &&
-        q.y > 55 &&
-        q.y < h * 0.89;
-      check.style.visibility = seen ? "visible" : "hidden";
-      if (seen) {
-        check.style.transform = `translate3d(${(q.x + (overview ? 3 : 6)).toFixed(1)}px,${(q.y - (overview ? 12 : i === 4 ? 33 : 27)).toFixed(1)}px,0) scale(${overview ? 0.39 : i === 4 ? 1 : 0.8})`;
-        check.style.strokeDashoffset = String(1 - amount);
-      }
+      const lens = current && i === 4;
+      const endpoint = stops[i].kind === "endpoint";
+      const side = vertical && !endpoint;
+      el.classList.toggle("side", side);
+      el.classList.toggle("left", side && i % 2 === 1);
+      el.classList.toggle("overview", overview);
+      el.classList.toggle("guide", hint);
+      el.classList.toggle("lens", lens);
+      const openingSale = current && i === 0;
+      el.classList.toggle("below", openingSale || (vertical ? i === 0 : overview && [1, 3, 6].includes(i)));
+      el.style.visibility = "visible";
+      el.style.opacity = String(hint ? guide : overview ? ramp(.842, .852, p) : 1);
+      el.style.transform = `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0)`;
+      if (hint) return;
+
+      // Keep the pin exactly on the transaction, even if the text must move.
+      const inset = overview ? (i === 0 ? 26 : 56) : 92;
+      const shift = Math.max(inset, Math.min(w - inset, q.x)) - q.x;
+      label.style.left = side ? "" : shift.toFixed(1) + "px";
+      const lift = lens ? Math.min(w * .37, h * .21, radius * 2.8) * .81 + 23 :
+        current && i === 1 ? 64 : openingSale || overview ? 24 : 42;
+      el.style.setProperty("--lift", lift + "px");
+      const date = overview ? "" : lens && p >= .565 ? "Your wallet · Output 3" : dates[i];
+      if (note.textContent !== date) note.textContent = date;
     });
   }
   function draw(p: number, prev: number) {
@@ -186,9 +189,8 @@ export async function startGalaxy(root: HTMLElement) {
       ramp(0.445, 0.521, p) *
       (1 - 0.68 * ramp(0.609, 0.64, p)) *
       (1 - ramp(0.649, 0.691, p));
-    const hold = ramp(0.516, 0.54, p) * (1 - ramp(0.566, 0.593, p));
+    const hold = ramp(0.516, 0.54, p) * (1 - ramp(0.54, 0.56, p));
     const outputContrast = ramp(0.52, 0.56, p) * (1 - ramp(0.633, 0.682, p));
-    const review = ramp(0.756, 0.849, p);
     const hole = project(nodes[4], view, w, h);
     const radius = mix(
       Math.min(w * 0.124, (view.focal / Math.max(1, hole.z)) * 0.96),
@@ -198,12 +200,13 @@ export async function startGalaxy(root: HTMLElement) {
     const enter = ramp(0.325, 0.348, p) * (1 - ramp(0.352, 0.381, p));
     const leave = ramp(0.418, 0.439, p) * (1 - ramp(0.445, 0.477, p));
     const jump = enter - leave;
-    const dim = mix(mix(1.12, 0.66, ramp(0.07, 0.18, p)), 0.39, review);
+    const isolation = ramp(.817, .865, p);
+    const dim = mix(mix(1.12, .68, ramp(.07, .18, p)), .14, isolation);
     const liquid = ramp(0.332, 0.365, p) * (1 - ramp(0.438, 0.475, p));
     // With a held camera, re-use the field. The optical distortion still
     // tracks the scroll position independently as the inputs fall in.
     const holding = (p >= 0.224 && p <= 0.291) || (p >= 0.534 && p <= 0.648);
-    const key = p >= 0.849 ? 9 : holding ? 20 + t : p;
+    const key = p >= 0.898 ? 9 : holding ? 20 + t : p;
     const fieldChanged = key !== fieldKey;
     if (fieldChanged) {
       field.render(
@@ -212,7 +215,6 @@ export async function startGalaxy(root: HTMLElement) {
         Math.max(1, Math.round(h * fieldScale)),
         fieldScale,
         dim,
-        detail,
         liquid,
         jump,
       );
@@ -221,8 +223,12 @@ export async function startGalaxy(root: HTMLElement) {
     let pulse = -1;
     if (p >= 0.26 && p < 0.298) pulse = 1 - ramp(0.26, 0.298, p);
     if (p >= 0.634 && p < 0.688) pulse = 4 * (1 - ramp(0.634, 0.688, p));
-    if (p >= 0.748 && p < 0.902) pulse = 6 * (1 - ramp(0.748, 0.902, p));
-    if (fieldChanged || p < 0.904 || prev < 0.904) {
+    if (p >= .345 && p < .445) pulse = 2 * (1 - ramp(.345, .445, p));
+    if (p >= .81 && p < .915) pulse = 6 * (1 - ramp(.81, .915, p));
+    // While the five SVG outputs move, the lens and camera are stationary.
+    // Keep the last composited WebGL frame, as we do for the final route.
+    const walletHeld = p >= .56 && p <= .61 && prev >= .56 && prev <= .61;
+    if (fieldChanged || (!walletHeld && (p < .916 || prev < .916))) {
       const orbit = 0.3 + 6.6 * ramp(0.174, 0.306, p);
       field.display(
         canvas.width,
@@ -233,6 +239,7 @@ export async function startGalaxy(root: HTMLElement) {
         near,
         1 - 0.52 * hold - 0.31 * outputContrast,
       );
+      field.stars(view, pixelScale, dim * (1 - near), detail);
       drawFilament(
         view,
         canvas.width,
@@ -251,44 +258,23 @@ export async function startGalaxy(root: HTMLElement) {
         p,
         radius,
         orbit,
-        hole,
         fieldScale,
       );
     }
-    if (p < 0.852 || prev < 0.852) markStops(view, p, t, radius);
+    if (p < .66 || prev < .66) showOutputs(p, hole.x, hole.y, radius);
+    if (p < .9 || prev < .9) markStops(view, p, t, radius);
     if (prev < 0.16 || p < 0.16) {
       const fade = ramp(0.047, 0.16, p);
       title.style.opacity = String(1 - fade);
       title.style.transform = `translateY(${-18 * fade}px)`;
     }
-    if (p > 0.812 || prev > 0.812 || prev < 0) {
-      const reveal = ramp(0.812, 0.874, p),
-        ink = ramp(0.865, 0.936, p),
-        seal = ramp(0.925, 0.974, p);
-      report.style.visibility = reveal ? "visible" : "hidden";
-      report.style.opacity = String(reveal);
-      if (reveal > 0) {
-        report.style.setProperty("--trace", ink.toFixed(3));
-        report.style.setProperty("--export", seal.toFixed(3));
-        report.classList.toggle("exported", seal > 0.55);
-      }
-      transfer.style.opacity = String(
-        ramp(0.846, 0.868, p) * (1 - ramp(0.902, 0.934, p)) * 0.84,
-      );
-      transfer.style.setProperty("--draw", String(1 - ramp(0.846, 0.896, p)));
+    if (p > .81 || prev > .81 || prev < 0) {
+      payoff.style.opacity = String(ramp(.823, .861, p));
     }
-    const index =
-      p < chapter[1] ? 0 : p < chapter[2] ? 1 : p < chapter[3] ? 2 : 3;
-    select(index);
-    const filled = clamp(
-      (p - chapter[index]) / (chapter[index + 1] - chapter[index]),
-    );
-    rules[index].style.transform =
-      `scaleX(${(0.09 + 0.91 * filled).toFixed(3)})`;
   }
   function render(now: number) {
     frame = 0;
-    const p = clamp((window.scrollY - top) / runway);
+    const p = phase(clamp((window.scrollY - top) / runway));
     // Sample the frame immediately after a draw. This excludes the time between
     // isolated wheel events from the adaptive quality decision.
     if (lastTime) {
@@ -296,7 +282,7 @@ export async function startGalaxy(root: HTMLElement) {
       slowTime = Math.max(0, slowTime + (dt > 24 ? dt : -dt * 0.7));
       if (slowTime > 230 && detail > 0.48) {
         detail *= 0.68;
-        fieldScale = Math.max(0.24, fieldScale * 0.84);
+        fieldScale *= Math.sqrt(.68);
         slowTime = 0;
         fieldKey = NaN;
       }
@@ -314,30 +300,6 @@ export async function startGalaxy(root: HTMLElement) {
     if (!frame && visible && !document.hidden && !motion.matches && !lost)
       frame = requestAnimationFrame(render);
   }
-  function navigate(i: number, instant: boolean) {
-    window.scrollTo({
-      top: top + runway * landings[i],
-      behavior: instant ? "instant" : "smooth",
-    });
-    if (instant) wake();
-  }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener("click", (e) => navigate(i, e.detail === 0));
-    tab.addEventListener("keydown", (e) => {
-      const index = (
-        {
-          ArrowRight: (i + 1) % 4,
-          ArrowLeft: (i + 3) % 4,
-          Home: 0,
-          End: 3,
-        } as Record<string, number>
-      )[e.key];
-      if (index === undefined) return;
-      e.preventDefault();
-      tabs[index].focus({ preventScroll: true });
-      navigate(index, true);
-    });
-  });
   function stop() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -348,8 +310,6 @@ export async function startGalaxy(root: HTMLElement) {
     root.classList.toggle("flight", !motion.matches && !lost);
     if (motion.matches || lost) {
       title.removeAttribute("style");
-      report.removeAttribute("style");
-      report.classList.remove("exported");
     } else measure();
   }
   canvas.addEventListener("webglcontextlost", () => {

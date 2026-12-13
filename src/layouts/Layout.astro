@@ -66,6 +66,7 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
             <Wordmark class="nav-wordmark" />
           </a>
           <span class="nav-sep" aria-hidden="true"></span>
+          <a class="nav-link" href={homeLink("#source-of-funds")}>Selective disclosure</a>
           <a class="nav-link" href={homeLink("#features")}>Features</a>
           <a class="nav-link" href={homeLink("#privacy")}>Privacy</a>
           <a class="nav-link" href={homeLink("#faq")}>FAQ</a>
@@ -93,9 +94,9 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
           </button>
         </nav>
         <div class="nav-menu" id="nav-menu" hidden>
+          <a href={homeLink("#source-of-funds")}>Selective disclosure</a>
           <a href={homeLink("#features")}>Features</a>
           <a href={homeLink("#privacy")}>Privacy</a>
-          <a href={homeLink("#source-of-funds")}>Source of funds</a>
           <a href={homeLink("#faq")}>FAQ</a>
           <a href="/screens">Screens</a>
           <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">&#8599;</span></a>
@@ -170,7 +171,7 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
         menu.hidden = !open;
         nav?.classList.toggle("is-open", open);
       };
-      toggle?.addEventListener("click", () => setMenu(menu?.hidden ?? false));
+      toggle?.addEventListener("click", () => setMenu(Boolean(menu?.hidden)));
       menu?.addEventListener("click", (e) => {
         if ((e.target as HTMLElement).closest("a")) setMenu(false);
       });
@@ -885,6 +886,11 @@ const homeLink = (hash: string) => (isHome ? hash : `/${hash}`);
     .nav-download {
       padding: 0 12px;
     }
+  }
+
+  @media (max-width: 355px) {
+    .nav-star-label { display: none; }
+    .nav-brand :global(.nav-wordmark) { width: 80px; height: 18px; }
   }
 
   @media (max-width: 860px) {

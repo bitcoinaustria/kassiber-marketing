@@ -46,41 +46,47 @@ const AGENTS = [
 ];
 
 const AUDIENCE = [
-  { name: "Individuals", note: "Track holdings, cost basis, and wallet moves on your own disk." },
-  { name: "Businesses", note: "Reconcile BTCPay stores, exchanges, and cold storage in one book." },
-  { name: "Associations", note: "Keep treasury books with notes, attachments, and review history." },
+  { name: "Individuals", note: "Trace a sale back to a purchase in a wallet you retired years ago." },
+  { name: "Companies", note: "Reconcile BTCPay receipts with your company’s wallet records at month end." },
+  { name: "Associations", note: "Leave the next treasurer a record of what moved, when and why." },
 ];
 
 const MANIFESTO = [
-  "Bookkeeping is often unavoidable, for individuals and organisations alike. Hosted tax and portfolio tools ask for your descriptors and xpubs, putting every wallet, balance, and customer name into one central honeypot.",
-  "When a database like that leaks, gets hacked, or gets sold, it becomes a target list for wrench attacks. Your descriptors give a full view of your wallets and should never leave your hands.",
-  "Kassiber is built so that database never exists. Keep the books you need on your own machine, with nothing hosted to hack or leak. What leaves your disk, and to whom, stays your choice.",
+  "Years after you change wallets, a withdrawal can look like a payment. Match it to the deposit in your new wallet and you can see that you moved the funds yourself.",
+  "If you used CoinJoin or PayJoin, your own records matter even more. Your wallet can tell you which output you received when the public transaction alone can’t.",
+  "If your company accepts bitcoin, a customer payment may later move into cold storage. Link the two entries so your accountant can see which deposit was revenue and which was an internal transfer.",
+  "Kassiber keeps those records in an encrypted book on your machine. If someone asks about one payment, you can document it without handing over your entire wallet history.",
 ];
-
-let wordIndex = 0;
-const manifestoWords = MANIFESTO.map((p) =>
-  p.split(" ").map((w) => ({ w, i: wordIndex++ })),
-);
 ---
 
-<Layout pageClass="page-home">
+<Layout
+  pageClass="page-home"
+  description="Private Bitcoin accounting for individuals and companies. Trace your own transfers over time and choose what to disclose in a source-of-funds report."
+>
   <!-- ── Hero ──────────────────────────────────────────────────── -->
   <section class="hero">
-    <div class="hero-sky" aria-hidden="true">
-      <DitherField mode="horizon" cell={3} seed={1} />
-    </div>
-
-    <div class="container hero-inner">
-      <h1 class="hero-title display">Your Bitcoin books,<br /> kept on your machine.</h1>
-      <p class="hero-sub">
-        Private, local-first Bitcoin accounting and analysis. Keep books across every Bitcoin layer
-        without putting your descriptors and balances into someone else's database.
-      </p>
-      <div class="hero-actions">
-        <DownloadButton id="download-btn" />
-        <FilmModal />
+    <div class="hero-intro">
+      <div class="hero-sky" aria-hidden="true">
+        <DitherField mode="horizon" cell={3} seed={1} />
       </div>
-      <p class="hero-boundary">Watch-only. Never holds private keys. Your descriptors stay on your machine.</p>
+
+      <div class="container hero-inner">
+        <FilmModal />
+        <h1 class="hero-title display">Trace your own bitcoin.<br /> Choose what to share.</h1>
+        <p class="hero-sub">
+          Watch-only accounting for individuals and companies. Review years of Bitcoin, Lightning and Liquid transfers on your own machine.
+        </p>
+        <div class="hero-actions">
+          <DownloadButton id="download-btn" />
+          <a class="btn btn-ghost btn-lg" href="#source-of-funds">
+            See an example
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
+          </a>
+        </div>
+        <p class="hero-trust">
+          Free <span>·</span> <a href={GITHUB_REPOSITORY_URL}>Open source</a> <span>·</span> Built by <a href="https://bitcoin-austria.at">Bitcoin Austria</a>
+        </p>
+      </div>
     </div>
 
     <div class="app-stage">
@@ -88,24 +94,29 @@ const manifestoWords = MANIFESTO.map((p) =>
     </div>
   </section>
 
+  <!-- ── Source of funds ───────────────────────────────────────── -->
+  <section id="source-of-funds" class="sec-sof">
+    <SofFlow>
+      <header class="sof-heading">
+        <h2 class="display">Where did this<br /> bitcoin come from?</h2>
+        <p>You sold 0.25 BTC in July. Trace it back through your wallets to the day you bought it in February.</p>
+      </header>
+    </SofFlow>
+  </section>
+
   <!-- ── Why local (manifesto) ─────────────────────────────────── -->
   <section id="privacy" class="sec-manifesto">
-    <div class="manifesto-plate" aria-hidden="true">
-      <DitherField mode="streak" cell={4} seed={2} />
-    </div>
     <div class="container manifesto-inner">
-      <h2 class="display manifesto-title" data-reveal>
-        Why your books<br /> stay in your hands.
-      </h2>
-      <div class="manifesto-copy" data-manifesto>
-        {manifestoWords.map((words) => (
-          <p>
-            {words.map(({ w, i }) => <span class="mw" style={`--i:${i}`}>{w} </span>)}
-          </p>
-        ))}
+      <div class="manifesto-intro">
+        <h2 class="display manifesto-title" data-reveal>What moved,<br /> when and why.</h2>
+        <div class="manifesto-plate" aria-hidden="true">
+          <DitherField mode="horizon" cell={3} seed={2} />
+        </div>
+      </div>
+      <div class="manifesto-copy">
+        {MANIFESTO.map((paragraph) => <p data-reveal>{paragraph}</p>)}
       </div>
     </div>
-
   </section>
 
   <!-- ── Features ──────────────────────────────────────────────── -->
@@ -113,15 +124,15 @@ const manifestoWords = MANIFESTO.map((p) =>
     <div class="container">
       <header class="sec-head" data-reveal>
         <h2 class="display">Built for self-custody.<br /> Encrypted on your disk.</h2>
-        <p>Every layer in one encrypted book, synced through your own node, with only the data you choose to share.</p>
+        <p>Bring old wallet exports and current balances together. Match transfers across wallets and keep the evidence for each move alongside it.</p>
       </header>
 
       <div class="bento">
-        {[0, 1, 2, 3].map((x) => [0, 1, 2].map((y) => (
+        {[0, 1, 2].map((x) => [0, 1, 2].map((y) => (
           <span class="cross" style={`--x:${x};--y:${y}`} aria-hidden="true"></span>
         )))}
 
-        <!-- 1. Connections -->
+        <!-- Connections -->
         <article class="cell" data-reveal>
           <div class="cell-visual vis-connect">
             <div class="chips">
@@ -143,105 +154,39 @@ const manifestoWords = MANIFESTO.map((p) =>
           </p>
         </article>
 
-        <!-- 2. Pairing -->
-        <article class="cell" data-reveal style="--reveal-delay:.08s">
-          <div class="cell-visual vis-plate">
-            <DitherField mode="plate" cell={3} seed={4} />
-            <div class="ui-card pair-card">
-              <div class="pair-head">
-                <span>Paired swap route</span>
-                <span class="ui-badge ui-badge--ok">Transfer</span>
-              </div>
-              <div class="pair-leg">
-                <img src="/harnesses/liquid.svg" alt="" />
-                <div>
-                  <div class="pair-k">Spent · Liquid</div>
-                  <div class="pair-v">Liquid Savings</div>
-                </div>
-                <span class="pair-amt pair-amt--out">− ₿ 0.04200000</span>
-              </div>
-              <div class="pair-link" aria-hidden="true"></div>
-              <div class="pair-leg">
-                <img src="/harnesses/bitcoin.svg" alt="" />
-                <div>
-                  <div class="pair-k">Received · Bitcoin</div>
-                  <div class="pair-v">Cold Storage</div>
-                </div>
-                <span class="pair-amt pair-amt--in">+ ₿ 0.04080000</span>
-              </div>
-              <div class="pair-foot">Cost basis carried · not a sale</div>
-            </div>
-          </div>
-          <h3>A move across layers isn't a sale</h3>
-          <p>
-            Peg-ins, swaps, channel opens, and wallet migrations are matched as
-            moves, not sales. Your cost basis carries between layers because it is the same bitcoin.
-          </p>
-        </article>
-
-        <!-- 3. Explain -->
-
-        <!-- 3. Disclosure -->
-        <article class="cell" data-reveal style="--reveal-delay:.16s">
-          <div class="cell-visual vis-plate">
-            <DitherField mode="plate" cell={3} seed={11} />
-            <div class="ui-card files-card">
-              <div class="files-head">Files</div>
-              <div class="files-row files-row--toggle">
-                <span>
-                  <span class="files-name">Minimal disclosure</span>
-                  <span class="files-sub">Self-custody, no Tx IDs</span>
-                </span>
-                <span class="files-switch" role="img" aria-label="On"><i></i></span>
-              </div>
-              <div class="files-row">
-                <span>
-                  <span class="files-name">Tax report</span>
-                  <span class="files-sub">Every row, built locally</span>
-                </span>
-                <span class="files-btn">Export</span>
-              </div>
-              <div class="files-row">
-                <span>
-                  <span class="files-name">Wealth statement</span>
-                  <span class="files-sub">Holdings at year end</span>
-                </span>
-                <span class="files-btn">Export</span>
-              </div>
-            </div>
-          </div>
-          <h3>Disclose on your terms</h3>
-          <p>
-            Reports are built locally. The minimal-disclosure export leaves out
-            self-custody details and transaction IDs. What leaves your machine, and to whom, is your call.
-          </p>
-        </article>
-
-        <!-- 4. Network monitor -->
+        <!-- Network monitor -->
         <article class="cell" data-reveal>
           <div class="cell-visual vis-net">
             <div class="ui-card net-card">
               <div class="net-head">
-                <span>Network monitor</span>
-                <span class="net-toggle net-toggle--off" role="img" aria-label="Offline mode off"><i></i> Offline mode</span>
+                <span>Network demo</span>
+                <button class="net-toggle" type="button" role="switch" aria-checked="false" aria-controls="requests">
+                  <i aria-hidden="true"></i> Offline mode
+                </button>
               </div>
-              <div class="net-rows">
-                <div class="net-row"><span>electrum.history</span><span>q7xr…3vad.onion</span><span class="net-st net-st--ok">tor</span></div>
-                <div class="net-row"><span>rpc.getblock</span><span>127.0.0.1:8332</span><span class="net-st net-st--ok">local</span></div>
-                <div class="net-row"><span>chat.completions</span><span>127.0.0.1:11434</span><span class="net-st net-st--ok">local</span></div>
-                <div class="net-row"><span>rates.latest</span><span>api.coingecko.com</span><span class="net-st">blocked</span></div>
+              <div class="net-rows" id="requests">
+                {[
+                  ["electrum.history", "q7xr…3vad.onion", "Tor"],
+                  ["rpc.getblock", "127.0.0.1:8332", "local"],
+                  ["chat.completions", "127.0.0.1:11434", "local"],
+                  ["rates.latest", "api.coingecko.com", "blocked"],
+                ].map(([operation, destination, status]) => (
+                  <div class="net-row">
+                    <span>{operation}</span><span>{destination}</span>
+                    <span class="net-st" data-status={status}>{status}</span>
+                  </div>
+                ))}
               </div>
-              <div class="net-foot">No telemetry · nothing on launch</div>
+              <div class="net-foot" role="status">3 allowed · 1 blocked</div>
             </div>
           </div>
           <h3>Your node, your Tor</h3>
           <p>
-            Use your own Bitcoin Core, Electrum, or mempool server over .onion or
-            SOCKS5 per backend. No telemetry, nothing on launch, and offline mode blocks every connection.
+            Sync with your own node over Tor. Try offline mode above to block every connection, even to local services. Your book stays available for review and reports.
           </p>
         </article>
 
-        <!-- 5. Encrypted -->
+        <!-- Encrypted -->
         <article class="cell" data-reveal style="--reveal-delay:.08s">
           <div class="cell-visual vis-plate vis-lock">
             <DitherField mode="eclipse" cell={3} seed={7} />
@@ -261,7 +206,7 @@ const manifestoWords = MANIFESTO.map((p) =>
           </p>
         </article>
 
-        <!-- 6. MIT -->
+        <!-- MIT -->
         <article class="cell" data-reveal style="--reveal-delay:.16s">
           <div class="cell-visual vis-plate vis-mit">
             <DitherField mode="streak" cell={3} seed={9} />
@@ -280,16 +225,6 @@ const manifestoWords = MANIFESTO.map((p) =>
         </article>
       </div>
     </div>
-  </section>
-
-  <!-- ── Source of funds ───────────────────────────────────────── -->
-  <section id="source-of-funds" class="sec-sof">
-    <SofFlow>
-      <header class="sof-heading">
-        <h2 class="display">Prove one conversion.<br /> Not your whole history.</h2>
-        <p>Built on your machine. Shows only this route.</p>
-      </header>
-    </SofFlow>
   </section>
 
   <!-- ── Agents (paper) ────────────────────────────────────────── -->
@@ -349,11 +284,11 @@ const manifestoWords = MANIFESTO.map((p) =>
   <section id="audit" class="sec-tax">
     <div class="container tax-inner">
       <div class="tax-copy" data-reveal>
-        <h2 class="display">Books you can<br /> audit yourself.</h2>
+        <h2 class="display">Look back at<br /> any sale.</h2>
         <p>
-          Every figure opens to show the lots, rates, and rules behind it.
-          Add notes and attachments, track review and audit history, and keep
-          verifiable internal books with or without tax reporting.
+          Open a gain to see which purchases make up its cost basis and which
+          exchange rates applied. Notes, attachments and review history help
+          you and your accountant check the figures.
         </p>
         <a class="btn btn-ghost" href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/tax-countries.md`} target="_blank" rel="noopener noreferrer">
           Country rules
@@ -395,12 +330,22 @@ const manifestoWords = MANIFESTO.map((p) =>
 
       <div class="faq-list surface" data-reveal>
         <details class="faq-item" name="faq">
-          <summary>Why not use a hosted Bitcoin tracker?</summary>
+          <summary>What does selective disclosure mean in Kassiber?</summary>
           <p>
-            A hosted tracker puts every customer's descriptors, xpubs, balances,
-            and identity into one database. When a database like that leaks or
-            gets hacked, it becomes a target list for wrench attacks. Kassiber
-            runs on your own machine, so that central database never exists.
+            Choose a transaction or part of an amount to explain. You can
+            share wallet labels, include the ID of the sale, or show the IDs
+            along the reviewed path. A public Bitcoin
+            transaction ID lets the recipient look up the entire transaction.
+          </p>
+        </details>
+
+        <details class="faq-item" name="faq">
+          <summary>How do I document a CoinJoin or PayJoin?</summary>
+          <p>
+            Use your own wallet records to identify your part of the transaction.
+            For example, a wallet export can show which CoinJoin output you received.
+            The report graph stops at that privacy boundary. You can attach
+            supporting evidence for your part and leave other participants’ activity out.
           </p>
         </details>
 
@@ -438,12 +383,11 @@ const manifestoWords = MANIFESTO.map((p) =>
         <details class="faq-item" name="faq">
           <summary>How do source-of-funds reports work?</summary>
           <p>
-            Pick a transaction, full or partial. Kassiber follows the recorded
-            route back to purchase, mining, or income, showing where history
-            stops. Add missing notes or attachments with optional assistant help,
-            pick a reveal mode, and review "What you share" before exporting a
-            PDF and ZIP. Changes require a fresh review; nothing is sent
-            externally.
+            Start with a transaction and work back through your recorded
+            transfers to a purchase, mining reward or income. Add notes or
+            receipts where the records have gaps. Choose a reveal mode and
+            review “What you share” before exporting a PDF and ZIP.
+            Changes require a fresh review.
           </p>
         </details>
 
@@ -460,10 +404,9 @@ const manifestoWords = MANIFESTO.map((p) =>
         <details class="faq-item" name="faq">
           <summary>I've switched wallets over the years. Can Kassiber follow?</summary>
           <p>
-            Yes. Import exports from current and retired wallets, including CSVs
-            from wallets like Phoenix. Kassiber matches transfers, swaps, and
-            migrations as moves, not sales, so your cost basis stays continuous
-            across wallets and layers.
+            Yes. Import records from current and retired wallets, including CSVs
+            from wallets like Phoenix. Review the matching withdrawals and
+            deposits to see how your balance and cost basis carried over.
           </p>
         </details>
 
@@ -513,7 +456,7 @@ const manifestoWords = MANIFESTO.map((p) =>
   <section id="download" class="sec-cta">
     <div class="container cta-inner" data-reveal>
       <Mark class="cta-mark" />
-      <h2 class="display cta-title">Keep your books<br /> to yourself.</h2>
+      <h2 class="display cta-title">Keep your records.<br /> Share what’s needed.</h2>
       <p class="cta-sub">
         Free, MIT licensed, and built by the nonprofit Bitcoin Austria.
         No account, no hosted database, and no subscription.
@@ -532,15 +475,18 @@ const manifestoWords = MANIFESTO.map((p) =>
 </Layout>
 
 <script>
-  // The pinned scenes share a page. Keep offscreen sections out of the
-  // active scene's frame budget and sync once more on entry or exit.
-  function onVisibleScroll(section: Element, sync: () => void) {
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) window.addEventListener("scroll", sync, { passive: true });
-      else window.removeEventListener("scroll", sync);
-      sync();
-    }, {rootMargin: "100px 0px"}).observe(section);
-  }
+  // The monitor simulates the app's network policy. No requests are made.
+  const network = document.querySelector<HTMLElement>(".net-card")!;
+  const offline = network.querySelector("button")!;
+  const statuses = network.querySelectorAll<HTMLElement>("[data-status]");
+  offline.addEventListener("click", () => {
+    const blocked = offline.getAttribute("aria-checked") !== "true";
+    offline.setAttribute("aria-checked", String(blocked));
+    for (const status of statuses) status.textContent = blocked ? "blocked" : status.dataset.status!;
+    network.querySelector(".net-foot")!.textContent = blocked
+      ? "4 blocked · Book available offline"
+      : "3 allowed · 1 blocked";
+  });
 
   // Hero window: rises from a tilt to flat as it scrolls into view.
   const stage = document.querySelector<HTMLElement>(".app-stage");
@@ -563,31 +509,14 @@ const manifestoWords = MANIFESTO.map((p) =>
     const queue = () => {
       if (!raf) raf = requestAnimationFrame(update);
     };
-    onVisibleScroll(stage, queue);
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) window.addEventListener("scroll", queue, { passive: true });
+      else window.removeEventListener("scroll", queue);
+      queue();
+    }, { rootMargin: "100px 0px" }).observe(stage);
     window.addEventListener("resize", queue);
     update();
   }
-
-  // Manifesto: words light up as the paragraph scrolls through the viewport.
-  const manifesto = document.querySelector<HTMLElement>("[data-manifesto]");
-  if (manifesto) {
-    const words = manifesto.querySelectorAll<HTMLElement>(".mw");
-    let raf = 0;
-    const paint = () => {
-      raf = 0;
-      if (reduce.matches) {
-        manifesto.style.setProperty("--lit", String(words.length));
-        return;
-      }
-      const r = manifesto.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height + vh * 0.25)));
-      manifesto.style.setProperty("--lit", (p * (words.length + 4)).toFixed(2));
-    };
-    onVisibleScroll(manifesto, () => { if (!raf) raf = requestAnimationFrame(paint); });
-    paint();
-  }
-
 </script>
 
 <style>
@@ -659,15 +588,22 @@ const manifestoWords = MANIFESTO.map((p) =>
   /* ── Hero ─────────────────────────────────────────────────────── */
   .hero {
     position: relative;
-    padding: 150px 0 0;
     overflow: hidden;
     isolation: isolate;
+    background: linear-gradient(transparent 65%, #000 96%);
+  }
+
+  .hero-intro {
+    position: relative;
+    padding-top: clamp(88px, 11svh, 116px);
+    --rim-offset: 52px;
   }
 
   .hero-sky {
     position: absolute;
     inset: 0 0 auto 0;
-    height: min(1120px, 135vh);
+    /* The horizon sits 76% down the canvas. Anchor it to the copy at every width. */
+    height: calc((100% + var(--rim-offset)) / .76);
     z-index: -1;
     mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
     -webkit-mask-image: linear-gradient(180deg, #000 72%, transparent 100%);
@@ -690,27 +626,24 @@ const manifestoWords = MANIFESTO.map((p) =>
     pointer-events: none;
   }
 
-  .hero-inner > * {
-    animation: fade-in 1.1s var(--ease-out) both;
+  .hero-inner > :not(dialog) {
+    animation: fade-in .85s var(--ease-out) var(--delay, 0s) both;
   }
 
-  .hero-inner > :nth-child(2) { animation-delay: 0.08s; }
-  .hero-inner > :nth-child(3) { animation-delay: 0.16s; }
-  .hero-inner > :nth-child(4) { animation-delay: 0.24s; }
-  .hero-inner > :nth-child(5) { animation-delay: 0.32s; }
-
   .hero-title {
-    font-size: clamp(40px, 7.4vw, 92px);
-    max-width: 14ch;
+    margin-top: 20px;
+    font-size: clamp(48px, min(6.6vw, 10.2svh), 94px);
     text-wrap: balance;
   }
 
   .hero-sub {
-    margin-top: 26px;
-    max-width: 560px;
-    color: var(--fg-muted);
-    font-size: clamp(16px, 1.6vw, 18px);
-    line-height: 1.6;
+    margin-top: 20px;
+    max-width: 600px;
+    color: #cecbc8;
+    font-size: clamp(16px, 1.4vw, 18px);
+    text-wrap: balance;
+    line-height: 1.5;
+    --delay: .08s;
   }
 
   .hero-actions {
@@ -718,24 +651,38 @@ const manifestoWords = MANIFESTO.map((p) =>
     flex-wrap: wrap;
     justify-content: center;
     gap: 10px;
-    margin-top: 36px;
+    margin-top: 26px;
+    --delay: .16s;
   }
 
-  .hero-boundary {
-    margin-top: 22px;
-    color: var(--fg-dim);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: -0.01em;
+  .hero-trust {
+    margin-top: 16px;
+    font-size: 13px;
+    color: #e8dfd7;
+    text-shadow: 0 1px 5px #000;
+    --delay: .22s;
   }
+
+  .hero-trust span { padding: 0 6px; color: var(--accent-soft); }
+  .hero-trust a:hover { color: white; text-decoration: underline; }
 
   /* The app window rises out of the planet's limb as you scroll. */
   .app-stage {
     --open: 0;
     position: relative;
-    margin-top: clamp(56px, 9vw, 120px);
-    padding: 0 24px clamp(80px, 10vw, 140px);
+    margin-top: clamp(32px, 5svh, 64px);
+    padding: 0 24px 28px;
     perspective: 1800px;
+  }
+
+  /* Let the window glow fade into the black sky before the sticky scene. */
+  .app-stage::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 54px;
+    background: linear-gradient(transparent, #000);
+    pointer-events: none;
   }
 
   /* ── Features bento ───────────────────────────────────────────── */
@@ -746,8 +693,8 @@ const manifestoWords = MANIFESTO.map((p) =>
   .bento {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    --cw: 33.333%;
+    grid-template-columns: repeat(2, 1fr);
+    --cw: 50%;
     --ch: 50%;
   }
 
@@ -780,7 +727,7 @@ const manifestoWords = MANIFESTO.map((p) =>
     color: var(--fg-dim);
     font-size: 14px;
     line-height: 1.6;
-    max-width: 36ch;
+    max-width: 55ch;
   }
 
   .cell p :global(a) {
@@ -802,19 +749,6 @@ const manifestoWords = MANIFESTO.map((p) =>
     backdrop-filter: blur(16px) saturate(1.3);
     -webkit-backdrop-filter: blur(16px) saturate(1.3);
     font-size: 12px;
-  }
-
-  .ui-badge {
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 500;
-  }
-
-  .ui-badge--ok {
-    color: #6ee7b7;
-    background: rgb(16 185 129 / 0.1);
-    border: 1px solid rgb(16 185 129 / 0.25);
   }
 
   /* 1. connector chips: a slow vertical marquee */
@@ -897,78 +831,8 @@ const manifestoWords = MANIFESTO.map((p) =>
     letter-spacing: 0.04em;
   }
 
-  /* 2. pairing card on a plate */
   .vis-plate {
     background: var(--bg);
-  }
-
-  .pair-card {
-    width: min(300px, 86%);
-    padding: 14px;
-  }
-
-  .pair-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-    font-weight: 500;
-    font-size: 12.5px;
-  }
-
-  .pair-leg {
-    display: grid;
-    grid-template-columns: 22px 1fr auto;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 10px;
-    border-radius: 9px;
-    background: rgb(255 255 255 / 0.03);
-    border: 1px solid rgb(255 255 255 / 0.06);
-  }
-
-  .pair-leg img {
-    width: 22px;
-    height: 22px;
-  }
-
-  .pair-k {
-    font-size: 9.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--fg-faint);
-  }
-
-  .pair-v {
-    font-size: 12px;
-  }
-
-  .pair-amt {
-    font-family: var(--font-mono);
-    font-size: 11px;
-  }
-
-  .pair-amt--out { color: #fca5a5; }
-  .pair-amt--in { color: #6ee7b7; }
-
-  .pair-link {
-    width: 1px;
-    height: 14px;
-    margin: 2px 0 2px 21px;
-    background: repeating-linear-gradient(180deg, var(--accent) 0 3px, transparent 3px 6px);
-  }
-
-  .pair-foot {
-    margin-top: 11px;
-    color: var(--fg-dim);
-    font-size: 11px;
-  }
-
-  /* 3. explain receipt */
-  .vis-receipt {
-    background:
-      radial-gradient(80% 60% at 50% 110%, rgb(247 147 26 / 0.14), transparent 70%),
-      radial-gradient(120% 90% at 50% 0%, #1c1c1c, var(--bg-card) 75%);
   }
 
   .receipt {
@@ -1034,7 +898,7 @@ const manifestoWords = MANIFESTO.map((p) =>
   }
 
   .net-card {
-    width: min(310px, 88%);
+    width: min(390px, 94%);
     padding: 12px;
   }
 
@@ -1048,6 +912,7 @@ const manifestoWords = MANIFESTO.map((p) =>
   }
 
   .net-toggle {
+    min-height: 36px;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -1058,8 +923,8 @@ const manifestoWords = MANIFESTO.map((p) =>
 
   .net-toggle i {
     position: relative;
-    width: 24px;
-    height: 14px;
+    width: 28px;
+    height: 16px;
     border-radius: 999px;
     background: var(--accent);
   }
@@ -1069,11 +934,16 @@ const manifestoWords = MANIFESTO.map((p) =>
     position: absolute;
     top: 2px;
     right: 2px;
-    width: 10px;
-    height: 10px;
+    transition: transform .24s var(--ease-out);
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
     background: #fff;
   }
+
+  .net-toggle[aria-checked="false"] i { background: #555; }
+  .net-toggle[aria-checked="false"] i::after { transform: translateX(-12px); }
+  .net-toggle:hover { color: white; }
 
   .net-rows {
     display: grid;
@@ -1085,7 +955,7 @@ const manifestoWords = MANIFESTO.map((p) =>
 
   .net-row {
     display: grid;
-    grid-template-columns: 1fr 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
     gap: 8px;
     padding: 7px 9px;
     background: rgb(255 255 255 / 0.025);
@@ -1101,14 +971,16 @@ const manifestoWords = MANIFESTO.map((p) =>
   }
 
   .net-st {
+    text-align: right;
     color: #fca5a5;
   }
 
-  .net-st--ok {
+  .net-card:has([aria-checked="false"]) .net-st:not([data-status="blocked"]) {
     color: #6ee7b7;
   }
 
-  .net-row:nth-child(4) span:not(.net-st) {
+  .net-card:has([aria-checked="true"]) .net-row span:not(.net-st),
+  .net-row:has([data-status="blocked"]) span:not(.net-st) {
     text-decoration: line-through;
     text-decoration-color: rgb(255 255 255 / 0.25);
   }
@@ -1290,48 +1162,47 @@ const manifestoWords = MANIFESTO.map((p) =>
 
   /* ── Manifesto ────────────────────────────────────────────────── */
   .sec-manifesto {
-    padding: 0 0 clamp(100px, 12vw, 160px);
+    padding-block: clamp(72px, 9vw, 128px) clamp(36px, 6vw, 96px);
+    background: linear-gradient(#000 0%, var(--bg) 70%);
     overflow: hidden;
   }
 
-  .manifesto-plate {
-    position: absolute;
-    inset: 0 0 auto 0;
-    height: min(640px, 78vh);
-    mask-image: linear-gradient(180deg, #000 45%, transparent);
-    -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent);
+  .manifesto-inner {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: 48px;
   }
 
-  .manifesto-inner {
+  .manifesto-intro {
     position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 48px;
-    padding-top: clamp(100px, 12vw, 160px);
-    min-height: min(900px, 110vh);
   }
 
   .manifesto-title {
     font-size: clamp(36px, 4.6vw, 56px);
-    align-self: start;
+  }
+
+  .manifesto-plate {
+    position: absolute;
+    top: 78px;
+    right: 0;
+    width: 140%;
+    height: min(36vw, 460px);
+    opacity: .78;
+    mask-image: radial-gradient(ellipse 49% 29% at 50% 71%, #000 18%, transparent);
+    transform: rotate(-14deg);
   }
 
   .manifesto-copy {
-    --lit: 0;
-    align-self: end;
     display: grid;
-    gap: 1.1em;
-    padding-top: min(52vh, 520px);
-    font-size: clamp(20px, 2.1vw, 27px);
-    line-height: 1.45;
+    gap: 1.15em;
+    font-size: clamp(19px, 1.7vw, 24px);
+    line-height: 1.5;
     letter-spacing: -0.015em;
+    color: #cecbc8;
+    text-wrap: pretty;
   }
 
-  .mw {
-    color: rgb(255 255 255 / calc(0.16 + 0.84 * clamp(0, var(--lit) - var(--i), 1)));
-    transition: color 0.25s linear;
-  }
-
+  .manifesto-copy p:first-child { color: var(--fg); }
 
   /* ── Tax ──────────────────────────────────────────────────────── */
   .sec-tax {
@@ -1417,78 +1288,6 @@ const manifestoWords = MANIFESTO.map((p) =>
   }
 
 
-  /* disclosure: the app's report Files panel */
-  .files-card {
-    width: min(290px, 86%);
-    padding: 12px;
-  }
-
-  .files-head {
-    font-size: 12.5px;
-    font-weight: 500;
-    margin-bottom: 8px;
-  }
-
-  .files-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 2px;
-    border-top: 1px solid var(--border);
-  }
-
-  .files-row > span:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-
-  .files-name {
-    font-size: 12px;
-  }
-
-  .files-sub {
-    font-size: 10.5px;
-    color: var(--fg-dim);
-  }
-
-  .files-switch {
-    position: relative;
-    width: 26px;
-    height: 15px;
-    border-radius: 999px;
-    background: var(--accent);
-    flex: none;
-  }
-
-  .files-switch i {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #fff;
-  }
-
-  .files-btn {
-    padding: 4px 9px;
-    border-radius: 6px;
-    border: 1px solid var(--border-strong);
-    font-size: 11px;
-    color: var(--fg-muted);
-  }
-
-  .net-toggle--off i {
-    background: rgb(255 255 255 / 0.18);
-  }
-
-  .net-toggle--off i::after {
-    right: auto;
-    left: 2px;
-  }
-
   /* audit section */
   .audit-side {
     display: grid;
@@ -1543,18 +1342,24 @@ const manifestoWords = MANIFESTO.map((p) =>
 
   /* ── Source of funds ─────────────────────────────────────────── */
   .sec-sof {
+    scroll-margin-top: -80px;
     background: #000;
   }
 
+  .sof-heading { text-shadow: 0 2px 22px #000; }
+
   .sof-heading h2 {
-    font-size: clamp(36px, 4.65vw, 82px);
+    font-size: clamp(min(9.8vw, 36px), 4.65vw, 82px);
     line-height: 1.02;
   }
 
   .sof-heading p {
+    text-wrap: balance;
+    max-width: 46ch;
     margin-top: clamp(12px, 1.35vw, 20px);
     font-size: clamp(14px, 1.15vw, 18px);
-    color: #c3beb7;
+    color: #e2ded9;
+    text-shadow: 0 1px 5px #000;
   }
 
   /* ── Agents: grant card, a port of Settings › Assistant › External agents */
@@ -1683,8 +1488,7 @@ const manifestoWords = MANIFESTO.map((p) =>
   }
 
   .cta-title {
-    font-size: clamp(40px, 6vw, 76px);
-    max-width: 13ch;
+    font-size: clamp(min(9.3vw, 40px), 6vw, 76px);
   }
 
   .cta-sub {
@@ -1721,10 +1525,6 @@ const manifestoWords = MANIFESTO.map((p) =>
 
   /* ── Responsive ───────────────────────────────────────────────── */
   @media (max-width: 1080px) {
-    .bento {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
     .bento .cross {
       display: none;
     }
@@ -1744,18 +1544,16 @@ const manifestoWords = MANIFESTO.map((p) =>
       grid-template-columns: 1fr;
     }
 
-    .manifesto-copy {
-      padding-top: 32px;
-    }
-
     .manifesto-inner {
-      min-height: 0;
-      gap: 0;
-      padding-top: 300px;
+      gap: 32px;
     }
 
     .manifesto-plate {
-      height: 420px;
+      top: 52%;
+      right: -88px;
+      width: min(60%, 360px);
+      height: 160px;
+      transform: translateY(-75%) rotate(-16deg);
     }
   }
 
@@ -1764,12 +1562,17 @@ const manifestoWords = MANIFESTO.map((p) =>
       padding-inline: 20px;
     }
 
-    .hero {
-      padding-top: 120px;
-    }
+    .hero-title { font-size: 9vw; }
+    .hero-sub { max-width: 410px; margin-top: 16px; }
+    .hero-actions { margin-top: 22px; gap: 7px; }
+    .hero-actions :global(.btn) { font-size: 14px; padding: 13px 12px; gap: 6px; }
+    .hero-trust { font-size: 12px; }
+    .hero-trust span { padding: 0 3px; }
+    .hero-intro { --rim-offset: 44px; }
 
     .app-stage {
-      padding: 0 10px 70px;
+      margin-top: 48px;
+      padding: 0 10px 48px;
     }
 
     .bento {

@@ -37,6 +37,9 @@ pnpm run dev
   to keep the book between runs while tuning a script.
 - The mark and wordmark geometry in `src/lib/brand.ts` is copied from the
   app repository's icon and wordmark SVGs.
+- The source-of-funds section illustrates a fictional 0.25 BTC sale for
+  €20,000. The seven stops illustrate a route reconstructed from the
+  owner's records. CoinJoin and PayJoin require separate evidence.
 
 ## Verification
 

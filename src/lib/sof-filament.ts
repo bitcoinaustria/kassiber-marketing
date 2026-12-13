@@ -61,7 +61,7 @@ const lineFragment = `
     float leader=exp(-abs(head-hop)*16.)*step(head,5.99);
     float energy=max(tail,leader);
     float farLight=mix(.73,1.,depth);
-    float haze=exp(-d*d/(mix(21.,52.,depth)))*(.075+.095*energy)+exp(-d*.62)*(.16+.27*energy);
+    float haze=exp(-d*d/(mix(21.,52.,depth)))*(.075+.19*energy)+exp(-d*.62)*(.16+.42*energy);
     vec3 light=core*mix(ink,white,.66+.34*energy)*(.90+.1*energy) + haze*ink;
     float quiet=smoothstep(.514,.538,progress)*(1.-smoothstep(.608,.644,progress));
     gl_FragColor=vec4(light*farLight*transmission*(link?.51:1.)*(1.-quiet*(.69+.31*smoothstep(3.2,3.55,hop))),1.);
@@ -175,7 +175,7 @@ function geometry(compact: boolean) {
   }
   stops.forEach(({ world, kind }, i) => {
     const cold = kind === "swap";
-    if (kind !== "privacy")
+    if (i !== 4)
       dust.push(
         ...world,
         0,

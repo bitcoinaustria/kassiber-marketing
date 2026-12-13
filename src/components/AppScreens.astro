@@ -37,11 +37,11 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
         aria-labelledby={`${idPrefix}-tab-${i}`}
       >
         {screen.clip ? (
-          <>
+          <div class="clip-frame">
             <img
               src={`/clips/${screen.clip}-1120.webp`}
               srcset={`/clips/${screen.clip}-1120.webp 1120w, /clips/${screen.clip}.webp 2240w`}
-              sizes="(max-width: 1200px) 92vw, 1100px"
+              sizes="(max-width: 600px) 240vw, (max-width: 1200px) 92vw, 1100px"
               alt={screen.alt}
               width="1120"
               height="700"
@@ -59,7 +59,7 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
               aria-hidden="true"
               tabindex="-1"
             ></video>
-          </>
+          </div>
         ) : (
           <img
             src={`/screens/${screen.file}-1512.webp`}
@@ -89,6 +89,11 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
         </button>
       ))}
     </div>
+    <button class="frame-toggle" type="button" aria-label="Show full window" title="Show full window">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6" />
+      </svg>
+    </button>
     {allLink && <a class="app-all" href="/screens">All screens<span aria-hidden="true"> &rarr;</span></a>}
   </div>
 </div>
@@ -99,6 +104,29 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
   const still = () =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
     Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+
+  // Seconds in scripts/clips.json and the focal point in % of the recording.
+  // Keep the poster on the first frame and follow playback, including pauses.
+  const focusTracks: Record<string, [number, number, number][]> = {
+    overview: [[0, 43, 31], [1, 43, 31], [2.4, 43, 53], [3.4, 43, 53], [5.9, 79, 53], [7, 62, 53], [8, 62, 53], [9.4, 76, 53]],
+    add: [[0, 34, 36], [1.4, 31, 36], [3.2, 31, 36], [4.5, 37, 31], [6.8, 41, 47], [7.8, 79, 46]],
+    swap: [[0, 66, 31], [2.2, 66, 42], [3.7, 72, 61], [6.4, 77, 50], [8.5, 69, 54]],
+    reports: [[0, 43, 31], [2.5, 43, 57], [6.8, 43, 57], [8.3, 79, 53]],
+    ask: [[0, 61, 55], [1.6, 54, 51], [6.3, 49, 69], [7.3, 77, 69], [8.6, 51, 31], [12, 51, 31], [16, 51, 51]],
+    figures: [[0, 49, 31], [2.5, 47, 42], [3.5, 47, 42], [5.5, 74, 42], [9.6, 74, 42], [11.6, 49, 55], [13.9, 73, 55]],
+    consent: [[0, 48, 54], [3.5, 48, 54], [5, 47, 39]],
+  };
+  const compact = matchMedia("(max-width: 600px)");
+  function frameClip(video: HTMLVideoElement, time: number) {
+    const track = focusTracks[video.dataset.clip!];
+    if (!track) return;
+    const i = track.findLastIndex(([t]) => time >= t);
+    const [start, x, y] = track[i];
+    const [end, toX, toY] = track[i + 1] ?? track[i];
+    const t = end === start ? 0 : (time - start) / (end - start);
+    const ease = t * t * (3 - 2 * t);
+    video.parentElement!.style.setProperty("--focus", `translate(${-x - (toX - x) * ease}%, ${-y - (toY - y) * ease}%)`);
+  }
 
   for (const root of document.querySelectorAll<HTMLElement>(".app-screens")) {
     const win = root.querySelector<HTMLElement>(".app-window")!;
@@ -112,11 +140,20 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
     let manual = false;
     let visible = false;
 
-    // The clip's file for this window's size: 1120 points at 1x, the 2x file above that.
+    const toggle = root.querySelector<HTMLButtonElement>(".frame-toggle")!;
+    toggle.addEventListener("click", () => {
+      const full = root.classList.toggle("show-full");
+      toggle.title = full ? "Show close-up" : "Show full window";
+      toggle.setAttribute("aria-label", toggle.title);
+    });
+    clips.forEach(video => { if (video) frameClip(video, 0); });
+
+    // The mobile close-up displays the recording at 2.5× the window width.
     const load = (video: HTMLVideoElement) => {
       if (video.src) return;
       const name = video.dataset.clip!;
-      video.src = `/clips/${name}${win.clientWidth * devicePixelRatio > 1300 ? "" : "-1120"}.mp4`;
+      const width = win.clientWidth * devicePixelRatio * (compact.matches ? 2.5 : 1);
+      video.src = `/clips/${name}${width > 1300 ? "" : "-1120"}.mp4`;
     };
 
     // The active pill's rule tracks the clip's own time.
@@ -126,6 +163,7 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
       const rule = rules[current];
       if (!video || !rule) return;
       const step = () => {
+        if (compact.matches) frameClip(video, video.currentTime);
         if (video.duration) rule.style.transform = `scaleX(${Math.min(1, video.currentTime / video.duration)})`;
         if (!video.paused) frame = requestAnimationFrame(step);
       };
@@ -188,7 +226,10 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
           if (current === prev) return;
           shots[prev].classList.remove("is-moving");
           const video = clips[prev];
-          if (video && video.readyState > 0) video.currentTime = 0;
+          if (video && video.readyState > 0) {
+            video.currentTime = 0;
+            frameClip(video, 0);
+          }
         }, 700);
       }
       const video = clips[current];
@@ -265,6 +306,13 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
   }
 
   .app-shot.is-active { opacity: 1; }
+
+  .clip-frame {
+    position: absolute;
+    inset: 0;
+  }
+
+  .frame-toggle { display: none; }
 
   .app-shot img,
   .app-clip {
@@ -421,6 +469,49 @@ const { screens, label, idPrefix, eager = false, allLink = false, overlap = true
       height: 36px;
       padding: 0 10px 0 11px;
       font-size: 13px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .app-window {
+      aspect-ratio: 1.1;
+      border-radius: 12px;
+      transform: none;
+    }
+
+    /* A fixed window means toggling the crop never moves the controls. */
+    .clip-frame {
+      inset: 50% auto auto 50%;
+      width: 250%;
+      aspect-ratio: 1.6;
+      transform: var(--focus, translate(-50%, -50%));
+    }
+    .show-full .clip-frame {
+      width: 100%;
+      transform: translate(-50%, -50%);
+    }
+
+    .frame-toggle {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      color: var(--fg-muted);
+    }
+
+    .show-full .frame-toggle { color: var(--accent-soft); }
+    .app-tab { padding-inline: 9px; gap: 5px; font-size: 13px; }
+    .app-all { padding-inline: 8px; }
+  }
+
+  @media (max-width: 430px) {
+    .app-all {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 0;
+      gap: 4px;
     }
   }
 </style>

@@ -1,6 +1,6 @@
 import type { Vec, View } from "./sof-field";
 
-// The trace runs backwards. The report lists these same stops in purchase order.
+// The trace runs backwards from the sale to the original purchase.
 type Stop = {
   name: string;
   kind: "endpoint" | "privacy" | "swap" | "move";
@@ -10,7 +10,7 @@ type Stop = {
 export const stops: Stop[] = [
   { name: "Sale", kind: "endpoint", world: [14, -0.5, 4.1] },
   {
-    name: "Payjoin",
+    name: "PayJoin",
     kind: "privacy",
     world: [9.5, 2.0, 1.7],
   },
@@ -25,7 +25,7 @@ export const stops: Stop[] = [
     world: [-0.4, 5.0, -2.9],
   },
   {
-    name: "Coinjoin",
+    name: "CoinJoin",
     kind: "privacy",
     world: [-6.0, 4.85, -4.9],
   },
@@ -88,7 +88,7 @@ export function route(t: number): Vec {
 }
 
 // Only the close camera resolves the slingshot and the last winding of the
-// infalling thread. The orbital map and the PDF share the underlying spline.
+// infalling thread. The static illustration uses the underlying spline.
 export function flightRoute(t: number): Vec {
   const pos = route(t);
   if (t > 0.54 && t < 1.46) {
@@ -118,7 +118,7 @@ export function travelled(p: number) {
 }
 
 export function camera(p: number, t: number, w: number, h: number): View {
-  const portrait = w / h < 0.91,
+  const portrait = w <= 700,
     dive = ramp(0.048, 0.182, p),
     review = ramp(0.756, 0.849, p);
   const flank = portrait ? ramp(2, 2.26, t) * (1 - ramp(2.63, 3, t)) : 0;
@@ -131,13 +131,13 @@ export function camera(p: number, t: number, w: number, h: number): View {
   const opening: Vec = [-1.5, -1.65, -13];
   const startEye: Vec = [
     8 - 5 * ramp(0, 0.15, p),
-    portrait ? 27 : 23,
+    34,
     portrait ? 44 : 38,
   ];
   const crossing = ramp(0.301, 0.39, p) * (1 - ramp(0.441, 0.506, p));
   const bank = Math.sin(t * 1.57 - 0.4);
   // Lean in while the camera dwells at a stop and ease out between stops.
-  // The Coinjoin keeps its own framing so the whole disk stays in view.
+  // The CoinJoin keeps its own framing so the whole disk stays in view.
   const nearest = Math.round(t),
     dwell =
       (1 - ramp(0.08, 0.5, Math.abs(t - nearest))) *
@@ -153,8 +153,11 @@ export function camera(p: number, t: number, w: number, h: number): View {
     ].map((v) => v * zoom) as Vec,
   );
   const look = blend(opening, focus, dive);
-  // The lens scales with the viewport. A common final viewpoint preserves
-  // the exact printed arc in both portrait and landscape.
+  // Turn the final arc upright on phones. Reserve room for the heading
+  // and both endpoint labels around the projected span of 1.056 focal lengths.
+  const focal = portrait
+    ? Math.min(w * 1.35, (h - 318) / 1.056)
+    : Math.min((w - 128) / 1.035, h * 1.18);
   const finalEye: Vec = [0.5, 15.625, 23.5];
   const finalFocus: Vec = [-0.7, 1.9, -3.8];
   const eye = blend(blend(startEye, followEye, dive), finalEye, review);
@@ -164,7 +167,7 @@ export function camera(p: number, t: number, w: number, h: number): View {
     vertical = cross(side, forward);
   const roll = mix(
     mix(0.19, 0.098 * Math.sin(t * 2.15) - 0.046 - 0.19 * crossing, dive),
-    -0.07,
+    portrait ? 1.3 : -0.07,
     review,
   );
   const right = offset(
@@ -178,18 +181,18 @@ export function camera(p: number, t: number, w: number, h: number): View {
     up,
     forward,
     cx: mix(
-      mix(portrait ? 0.49 : 0.59, portrait ? 0.5 : 0.53 - 0.045 * bank, dive),
-      portrait ? 0.43 : 0.33,
+      mix(portrait ? 0.48 : 0.56, portrait ? 0.5 : 0.53 - 0.045 * bank, dive),
+      portrait ? .5 : .5 - .0925 * focal / w,
       review,
     ),
     cy: mix(
-      mix(portrait ? 0.53 : 0.51, 0.48 - crossing * 0.055, dive),
-      portrait ? 0.315 : 0.49,
+      mix(portrait ? 0.54 : 0.51, 0.48 - crossing * 0.055 - approach * .055, dive),
+      portrait ? .5 + (57 - .114 * focal) / h : .56 - .063 * focal / h,
       review,
     ),
     focal: mix(
-      h * (portrait ? 0.72 : 0.9),
-      w * (portrait ? 0.8 : 0.5625),
+      mix(Math.min(h * .82, w * (portrait ? 1.3 : .86)), h * (portrait ? .72 : .9), dive),
+      focal,
       review,
     ),
   };

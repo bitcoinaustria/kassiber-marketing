@@ -6,7 +6,7 @@ import {
   type Vec,
   type View,
 } from "./sof-field";
-import { arrive, depart, mix, nodes, offset, ramp, route } from "./sof-route";
+import { mix, nodes, offset, ramp } from "./sof-route";
 
 // The image spans +/-15.5 Schwarzschild radii. Its capture boundary is
 // the critical impact parameter, sqrt(27)/2 in the same units.
@@ -36,11 +36,11 @@ const vertex = `
     vec2 n=vec2(-t.y,t.x)/max(.0001,length(t));
     float d=side*3.;
     vec2 px=n*d;
-    if (kind==1. || kind==2. || kind==5. || kind==6.) {
-      float signY=(kind==1. || kind==5.)?1.:-1.;
-      vec2 axis=vec2(.707,.707*signY);
-      float crossSize=mix(2.5,5.,1.-smoothstep(10.,35.,z));
-      px=axis*(u*2.-1.)*crossSize+vec2(-axis.y,axis.x)*d;
+    if (kind==10.) {
+      // A point of light at each wallet or transfer on the wider map.
+      px=tangent.xy*(3.+4.*arm);
+      d=tangent.y;
+      u=tangent.x;
     }
     disc=vec2(0.);
     if (kind==8.) {
@@ -55,9 +55,8 @@ const fragment = `
   precision highp float;
   varying vec4 line;
   varying vec2 disc;
-  uniform float reveal,exposure,confirm,horizon,cold,feeding;
+  uniform float exposure,horizon,feeding;
   uniform sampler2D diskImage;
-  uniform vec3 outputMask;
   uniform float diskLight, fieldScale, pixelScale;
   ${threshold}
   ${amberPalette}
@@ -87,8 +86,16 @@ const fragment = `
       gl_FragColor=vec4((color*gas.a+vec3(1.,.80,.51)*rim)*exposure,alpha);
       return;
     }
+    if(kind>=9.) {
+      vec3 ink=mix(vec3(1.,.61,.28),vec3(.39,.75,1.),step(.64,arm));
+      float radial=dot(vec2(u,d),vec2(u,d));
+      float alpha=kind==10.?exp(-radial*14.)+.17*exp(-radial*3.):
+        (.13+.33*arm)*(1.-smoothstep(.0,1.05,d));
+      gl_FragColor=vec4(ink*alpha*exposure,alpha*exposure);
+      return;
+    }
     float strength=exposure, halfWidth=.70;
-    vec3 ink=mix(vec3(.93,.68,.44),vec3(.65,.82,.97),cold);
+    vec3 ink=vec3(.93,.68,.44);
     if(kind==3.) {
       // The near, advancing side of the disk catches more light.
       ink=mix(vec3(.78,.32,.11),vec3(1.,.72,.42),fract(arm*.618));
@@ -100,28 +107,6 @@ const fragment = `
     } else if (kind==7.) {
       ink=vec3(.94,.73,.47);
       strength*=.18+.68*u*u;
-    } else {
-      bool isOutput=kind>=4.;
-      bool crossMark=kind==1.||kind==2.||kind==5.||kind==6.;
-      float head=isOutput?(.36+.64*reveal):clamp(reveal*1.35-.105*arm,0.,1.);
-      if(crossMark) {
-        strength*=smoothstep(.94,1.,head)*(isOutput?confirm:1.);
-      } else {
-        if(u>head) discard;
-        strength*=.75+.25*smoothstep(head-.15,head,u);
-      }
-      if(isOutput) {
-        if(distance(gl_FragCoord.xy,outputMask.xy)<outputMask.z) discard;
-        bool chosen=abs(arm)<.1;
-        ink=mix(vec3(.96,.91,.80),chosen?vec3(1.,.61,.25):vec3(.65,.60,.52),confirm);
-        strength*=chosen?1.:1.-.75*confirm;
-        halfWidth=.98;
-      } else if(!crossMark) {
-        float tip=(1.-smoothstep(.88,1.,head))*smoothstep(head-.052,head,u);
-        halfWidth+=1.22*tip;
-        strength+=.31*tip;
-        ink=mix(ink,vec3(1.,.93,.79),tip);
-      }
     }
     float edge=1.-smoothstep(max(0.,halfWidth-.42),halfWidth+.52,d);
     float alpha=min(1.,strength*edge);
@@ -135,7 +120,6 @@ export function createEncounters(
   const shader = program(gl, vertex, fragment);
   const values: number[] = [];
   type Range = [number, number];
-  const ranges: Range[] = [];
   const stride = 10;
   let start = 0;
   function strip(vertices: number[]) {
@@ -168,13 +152,41 @@ export function createEncounters(
     });
     strip(verts);
   }
-  function crossMark(end: Vec, kind: number, arm: number) {
-    path([end, end], kind, arm);
-    path([end, end], kind + 1, arm);
+  // Unrelated activity is a separate, seeded 3D mesh. The camera reveals it
+  // only on the pullback. No other wallet becomes part of the selected path.
+  function star(point: Vec, ink: number) {
+    const vertices: number[] = [];
+    for (const x of [-1, 1]) for (const y of [-1, 1])
+      vertices.push(...point, x, y, 0, 0, 0, 10, ink);
+    strip(vertices);
   }
-  // No candidate branches between stops: the owner wants one clean route,
-  // with the Coinjoin black hole as the only place where paths split.
-  nodes.forEach(() => ranges.push(finish()));
+  let seed = 391;
+  const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+  function connect(a: Vec, b: Vec, ink: number) {
+    const bend = (random() - .5) * 2.4;
+    path(Array.from({ length: 10 }, (_, j) => {
+      const t = j / 9;
+      return [mix(a[0], b[0], t), mix(a[1], b[1], t) + bend * Math.sin(t * Math.PI), mix(a[2], b[2], t)];
+    }), 9, ink);
+  }
+  let previous: Vec | undefined;
+  for (let i = 0; i < 38; i++) {
+    const center: Vec = [random() * 65 - 22, random() * 27 - 12, random() * 27 - 18];
+    const ink = random();
+    if (previous && i % 3) connect(previous, center, ink);
+    previous = center;
+    const points = [center];
+    star(center, ink);
+    for (let j = 0; j < 11; j++) {
+      const a = random() * Math.PI * 2;
+      const r = 1 + 6 * random();
+      const point = offset(center, [r * Math.cos(a), r * Math.sin(a) * .68, random() * 5 - 2.5]);
+      connect(points[Math.floor(random() * points.length)], point, ink);
+      star(point, ink);
+      points.push(point);
+    }
+  }
+  const network = finish();
   for (let arm = 0; arm < 13; arm++) {
     const points = Array.from({ length: 65 }, (_, j) => {
       const u = j / 64;
@@ -187,23 +199,6 @@ export function createEncounters(
     path(points, 3, arm);
   }
   const accretion = finish();
-  for (let arm = -2; arm <= 2; arm++) {
-    const points = Array.from({ length: 29 }, (_, j) => {
-      const u = j / 28;
-      const base = route(4 + 0.56 * u);
-      const dx = base[0] - nodes[4][0],
-        dy = base[1] - nodes[4][1];
-      const a = arm * (0.18 + 0.19 * u);
-      return [
-        nodes[4][0] + dx * Math.cos(a) - dy * Math.sin(a),
-        nodes[4][1] + dy * Math.cos(a) + dx * Math.sin(a),
-        base[2],
-      ] as Vec;
-    });
-    path(points, 4, arm);
-    if (arm !== 0) crossMark(points[28], 5, arm);
-  }
-  const outputs = finish();
   for (let i = 0; i < 2; i++)
     path(
       Array.from({ length: 24 }, () => nodes[1]),
@@ -244,20 +239,15 @@ export function createEncounters(
   gl.activeTexture(gl.TEXTURE0);
   gl.useProgram(shader.result);
   gl.uniform1i(uniform("diskImage"), 1);
-  const mask = uniform("outputMask");
   const grid = uniform("fieldScale");
   const diskLight = uniform("diskLight");
   const feeding = uniform("feeding");
   const scale = uniform("pixelScale"),
     horizon = uniform("horizon"),
     angle = uniform("binaryAngle");
-  const reveal = uniform("reveal"),
-    exposure = uniform("exposure"),
-    confirm = uniform("confirm"),
-    cold = uniform("cold");
-  function draw(range: Range, head: number, opacity: number) {
-    if (opacity <= 0.002 || !range[1]) return;
-    gl.uniform1f(reveal, head);
+  const exposure = uniform("exposure");
+  function draw(range: Range, opacity: number) {
+    if (opacity <= 0.002) return;
     gl.uniform1f(exposure, opacity);
     gl.drawArrays(gl.TRIANGLE_STRIP, range[0], range[1]);
   }
@@ -269,14 +259,12 @@ export function createEncounters(
     p: number,
     radius: number,
     orbit: number,
-    hole: { x: number; y: number },
     fieldScale: number,
   ) => {
     gl.useProgram(shader.result);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     layout.bind();
-    gl.uniform3f(mask, hole.x * dpr, h - hole.y * dpr, radius * dpr);
     gl.uniform3fv(shader.eye, v.eye);
     gl.uniform3fv(shader.right, v.right);
     gl.uniform3fv(shader.up, v.up);
@@ -289,39 +277,16 @@ export function createEncounters(
     gl.uniform1f(grid, fieldScale);
     gl.uniform1f(angle, orbit);
     gl.uniform1f(feeding, 1.67 * ramp(0.449, 0.532, p));
-    gl.uniform1f(confirm, ramp(0.611, 0.627, p));
-    const review = ramp(0.759, 0.842, p);
-    ranges.forEach((range, i) => {
-      const at = i === 0 ? 0.077 : arrive[i] - 0.033;
-      const head = ramp(at, at + 0.049, p);
-      if (!head || !range[1]) return;
-      const fade = ramp(
-        i === 6 ? 0.753 : depart[i] + 0.014,
-        i === 6 ? 0.81 : depart[i] + 0.078,
-        p,
-      );
-      const intensity = head * (1 - fade) * 0.89 + 0.2 * review;
-      if (intensity <= 0.002) return;
-      gl.uniform1f(cold, i === 2 || i === 3 ? 1 : 0);
-      draw(range, head, intensity);
-    });
-    gl.uniform1f(cold, 0);
-    draw(binary, 1, ramp(0.159, 0.212, p) * (1 - ramp(0.302, 0.341, p)));
+    draw(network, ramp(.765, .818, p) * (1 - ramp(.835, .862, p)));
+    draw(binary, ramp(0.159, 0.212, p) * (1 - ramp(0.302, 0.341, p)));
     const near = ramp(0.443, 0.511, p) * (1 - ramp(0.642, 0.702, p));
-    const quiet = ramp(0.522, 0.539, p) * (1 - ramp(0.558, 0.597, p));
-    draw(
-      accretion,
-      1,
-      near * (0.79 - 0.73 * quiet) * (1 - 0.7 * ramp(0.565, 0.593, p)),
-    );
+    const quiet = ramp(0.522, 0.539, p);
+    draw(accretion, near * (0.79 - 0.73 * quiet + 0.18 * ramp(0.54, 0.56, p)));
     const encounter = ramp(0.444, 0.493, p);
     const hush = ramp(0.518, 0.542, p);
     const returnLight = ramp(0.64, 0.69, p);
     gl.uniform1f(diskLight, 1 - hush * (0.76 - 0.35 * returnLight));
-    draw(disk, 1, encounter);
-    const eject = ramp(0.566, 0.59, p);
-    if (eject > 0)
-      draw(outputs, eject, (1 - ramp(0.66, 0.685, p)) * 0.98 + 0.3 * review);
+    draw(disk, encounter);
     layout.end();
   };
 }
