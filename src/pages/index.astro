@@ -61,7 +61,7 @@ const MANIFESTO = [
 
 <Layout
   pageClass="page-home"
-  description="Private Bitcoin accounting for individuals and companies. Trace your own transfers over time and choose what to disclose in a source-of-funds report."
+  description="Manage your wallets, trace transfers across Bitcoin, Lightning and Liquid, and choose what to disclose. A private desktop workspace for individuals and companies."
 >
   <!-- ── Hero ──────────────────────────────────────────────────── -->
   <section class="hero">
@@ -72,14 +72,14 @@ const MANIFESTO = [
 
       <div class="container hero-inner">
         <FilmModal />
-        <h1 class="hero-title display">Trace your own bitcoin.<br /> Choose what to share.</h1>
+        <h1 class="hero-title display">Your Bitcoin workspace.</h1>
         <p class="hero-sub">
-          Watch-only accounting for individuals and companies. Review years of Bitcoin, Lightning and Liquid transfers on your own machine.
+          Track balances across Bitcoin, Lightning and Liquid. Trace your transfers, keep your books and choose what to share. All on your own machine.
         </p>
         <div class="hero-actions">
           <DownloadButton id="download-btn" />
           <a class="btn btn-ghost btn-lg" href="#source-of-funds">
-            See an example
+            Trace a transfer
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>
           </a>
         </div>
@@ -124,7 +124,7 @@ const MANIFESTO = [
     <div class="container">
       <header class="sec-head" data-reveal>
         <h2 class="display">Built for self-custody.<br /> Encrypted on your disk.</h2>
-        <p>Bring old wallet exports and current balances together. Match transfers across wallets and keep the evidence for each move alongside it.</p>
+        <p>Import public wallet details or bring in records from an old wallet. Track balances, match transfers and keep receipts alongside each transaction.</p>
       </header>
 
       <div class="bento">
@@ -199,10 +199,10 @@ const MANIFESTO = [
               </div>
             </div>
           </div>
-          <h3>It keeps less on purpose</h3>
+          <h3>No hot wallets. Ever.</h3>
           <p>
-            Watch-only and never holds keys. Your SQLCipher database sits behind
-            your passphrase, and Lightning sync discards preimages, invoices, and route hops before storing.
+            Kassiber is watch-only. Your spending keys stay on your hardware
+            wallet. Your passphrase protects the encrypted records on your computer.
           </p>
         </article>
 
@@ -352,11 +352,10 @@ const MANIFESTO = [
         <details class="faq-item" name="faq">
           <summary>Does my data leave my machine?</summary>
           <p>
-            Your encrypted database stays on your disk, with no account and no
-            cloud copy. Syncing only talks to backends you allow, including your
-            own Bitcoin Core, Electrum, or mempool server over Tor. Nothing is
-            contacted on launch, offline mode blocks every connection, and an
-            outbound firewall such as LuLu or Little Snitch shows you exactly what it reaches.
+            Your encrypted book stays on disk. Sync connects to backends you allow,
+            such as your own Bitcoin Core, Electrum or mempool server over Tor.
+            Lightning sync discards preimages, invoices and route hops before
+            storing records. Offline mode blocks all network connections.
           </p>
         </details>
 
@@ -456,7 +455,7 @@ const MANIFESTO = [
   <section id="download" class="sec-cta">
     <div class="container cta-inner" data-reveal>
       <Mark class="cta-mark" />
-      <h2 class="display cta-title">Keep your records.<br /> Share what’s needed.</h2>
+      <h2 class="display cta-title">Your wallets.<br /> Your own machine.</h2>
       <p class="cta-sub">
         Free, MIT licensed, and built by the nonprofit Bitcoin Austria.
         No account, no hosted database, and no subscription.
@@ -1562,7 +1561,7 @@ const MANIFESTO = [
       padding-inline: 20px;
     }
 
-    .hero-title { font-size: 9vw; }
+    .hero-title { font-size: clamp(40px, 13vw, 76px); }
     .hero-sub { max-width: 410px; margin-top: 16px; }
     .hero-actions { margin-top: 22px; gap: 7px; }
     .hero-actions :global(.btn) { font-size: 14px; padding: 13px 12px; gap: 6px; }
@@ -1598,5 +1597,10 @@ const MANIFESTO = [
     .sec-head {
       margin-bottom: 48px;
     }
+  }
+
+  @media (max-width: 380px) {
+    .hero-actions :global(.btn) { font-size: 13px; padding-inline: 9px; }
+    .hero-actions :global(.btn-ghost svg) { display: none; }
   }
 </style>
