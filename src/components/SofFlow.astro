@@ -1,6 +1,9 @@
 ---
 import { camera, project, route, stops } from "../lib/sof-route";
 
+const disclosure = "Share just the records for this sale.";
+const privacy = "Your other transfers stay private.";
+
 // Print the same orbit the camera settles on. Half-leg cubic segments keep the
 // static SVG small and put every stop on the same curve as the animated route.
 const orbit = camera(1, 6, 1440, 900);
@@ -80,14 +83,21 @@ const colorStops = stillStops.filter(stop=>stop.kind==="swap").map(stop=>(stop.d
 
     <div class="payoff" aria-hidden="true">
       <strong class="display">Selective disclosure</strong>
-      <p>Show where this payment came from. Keep other transfers private.</p>
+      <p>Your wallet records link the 0.25 BTC sale in July to your February purchase.</p>
+    </div>
+    <div class="disclosure" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+        <rect x="4" y="10" width="16" height="12" rx="3" />
+        <path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2" />
+      </svg>
+      <p>{disclosure} <span>{privacy}</span></p>
     </div>
     <div class="sof-summary">
       <strong class="display">Selective disclosure</strong>
-      <p>Your records trace the €20,000 sale back through PayJoin, cold storage
+      <p>Your records trace July’s €20,000 sale back through PayJoin, cold storage
         and Liquid to a CoinJoin. Your wallet identifies output 3 as yours,
-        linking it to the exchange payout from your €10,000 purchase.
-        You can document that route and keep unrelated transfers private.</p>
+        linking it to the exchange payout from your €10,000 purchase in February.
+        {disclosure} {privacy}</p>
     </div>
   </div>
 </div>
@@ -289,20 +299,29 @@ const colorStops = stillStops.filter(stop=>stop.kind==="swap").map(stop=>(stop.d
   .flight.ready .outputs { display: block; opacity: 0; }
   .output:not(.owned) { opacity: calc(1 - var(--selection, 0)); }
   .output.owned { color: color-mix(in srgb, #82eac3 calc(var(--selection, 0) * 100%), #ffe7c1); }
-  .payoff { display: none; }
-  .flight .payoff {
+  .payoff, .disclosure { display: none; }
+  .flight .payoff, .flight .disclosure {
     display: grid;
     gap: 8px;
     position: absolute;
-    top: max(80px, 12%);
     inset-inline: var(--gutter);
     text-align: center;
     text-shadow: 0 1px 5px #000, 0 0 18px #000;
     pointer-events: none;
     opacity: 0;
   }
-  .payoff strong { font-size: clamp(32px, 4vw, 66px); }
+  .flight .payoff { top: max(80px, 13%); }
+  .payoff strong { font-size: clamp(32px, min(4vw, 7svh), 66px); }
   .payoff p { color: #d3cec9; font-size: clamp(14px, 1.25vw, 18px); text-wrap: balance; }
+  .flight .disclosure {
+    bottom: 13%;
+    justify-items: center;
+    gap: 12px;
+    font-size: clamp(17px, 1.65vw, 24px);
+    letter-spacing: -.025em;
+  }
+  .disclosure svg { color: #ffba68; }
+  .disclosure span { display: block; color: #bfbab5; }
   .sof-summary {
     max-width: 62ch;
     margin: 0 auto;
@@ -349,7 +368,9 @@ const colorStops = stillStops.filter(stop=>stop.kind==="swap").map(stop=>(stop.d
     }
     .flight.ready .route-preview, .flight.ready .waypoint { display: block; }
     .flight .waypoint { visibility: hidden; }
-    .flight .overview .stop-name { font-size: 13px; }
+    .flight .overview .stop-name { font-size: clamp(13px, 1vw, 16px); }
+    .flight .overview.endpoint .stop-name { font-size: clamp(15px, 1.2vw, 19px); }
+    .overview .stop-note { font-size: clamp(11px, .92vw, 14px); }
     .flight .sof-scene::after {
       content: "";
       position: absolute;
@@ -385,6 +406,9 @@ const colorStops = stillStops.filter(stop=>stop.kind==="swap").map(stop=>(stop.d
     }
     .flight .payoff { top: 82px; gap: 4px; }
     .payoff strong { font-size: clamp(24px, 7.5vw, 34px); }
+    .flight .disclosure { bottom: 5%; font-size: 16px; gap: 6px; }
+    .overview.endpoint .stop-label { display: flex; align-items: baseline; gap: 8px; }
+    .overview.endpoint .stop-note { margin: 0; }
     .stop-label .stop-name { font-size: 15px; }
     .flight .sof-heading-wrap {
       top: 84px;

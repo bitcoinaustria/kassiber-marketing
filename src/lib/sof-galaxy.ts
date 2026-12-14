@@ -57,6 +57,7 @@ export async function startGalaxy(root: HTMLElement, motion: MediaQueryList) {
     path: group.querySelector("path")!, tip: group.querySelector(".output-tip")!,
   }));
   const payoff = root.querySelector<HTMLElement>(".payoff")!;
+  const disclosure = root.querySelector<HTMLElement>(".disclosure")!;
   const preview = root.querySelector<SVGSVGElement>(".route-preview")!;
   const previewPath = preview.querySelector("path")!;
   const samples = Array.from({ length: 49 }, (_, i) => route(i / 8));
@@ -165,20 +166,24 @@ export async function startGalaxy(root: HTMLElement, motion: MediaQueryList) {
       el.classList.toggle("guide", hint);
       el.classList.toggle("lens", lens);
       const openingSale = current && i === 0;
-      el.classList.toggle("below", openingSale || (vertical ? i === 0 : overview && [1, 3, 6].includes(i)));
+      const below = vertical ? i === 0 : endpoint || i === 1 || i === 3;
+      el.classList.toggle("below", openingSale || (overview && below));
       el.style.visibility = "visible";
       el.style.opacity = String(hint ? guide : overview ? ramp(.842, .852, p) : 1);
       el.style.transform = `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0)`;
       if (hint) return;
 
       // Keep the pin exactly on the transaction, even if the text must move.
-      const inset = overview ? (i === 0 ? 26 : 56) : 92;
+      const endpointInset = vertical ? 120 : 90;
+      const inset = !overview ? 92 : endpoint ? endpointInset : 56;
       const shift = Math.max(inset, Math.min(w - inset, q.x)) - q.x;
       label.style.left = side ? "" : shift.toFixed(1) + "px";
-      const lift = lens ? Math.min(w * .37, h * .21, radius * 2.8) * .81 + 23 :
-        current && i === 1 ? 64 : openingSale || overview ? 24 : 42;
+      let lift = openingSale || overview ? 24 : 42;
+      if (lens) lift = Math.min(w * .37, h * .21, radius * 2.8) * .81 + 23;
+      else if (current && i === 1) lift = 64;
+      else if (overview && endpoint && !vertical) lift = 36;
       el.style.setProperty("--lift", lift + "px");
-      const date = overview ? "" : lens && p >= .565 ? "Your wallet · Output 3" : dates[i];
+      const date = overview && !endpoint ? "" : lens && p >= .565 ? "Your wallet · Output 3" : dates[i];
       if (note.textContent !== date) note.textContent = date;
     });
   }
@@ -270,6 +275,7 @@ export async function startGalaxy(root: HTMLElement, motion: MediaQueryList) {
     }
     if (p > .81 || prev > .81 || prev < 0) {
       payoff.style.opacity = String(ramp(.823, .861, p));
+      disclosure.style.opacity = String(ramp(.858, .898, p));
     }
   }
   function render(now: number) {

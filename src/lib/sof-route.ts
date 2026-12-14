@@ -153,11 +153,11 @@ export function camera(p: number, t: number, w: number, h: number): View {
     ].map((v) => v * zoom) as Vec,
   );
   const look = blend(opening, focus, dive);
-  // Turn the final arc upright on phones. Reserve room for the heading
-  // and both endpoint labels around the projected span of 1.056 focal lengths.
+  // Keep the upright arc between the opening answer and the privacy message.
+  const upper = 222, lower = 140 + h * .05;
   const focal = portrait
-    ? Math.min(w * 1.35, (h - 318) / 1.056)
-    : Math.min((w - 128) / 1.035, h * 1.18);
+    ? Math.min(w * 1.35, (h - upper - lower) / 1.056)
+    : Math.min((w - 196) / 1.035, h * 1.18);
   const finalEye: Vec = [0.5, 15.625, 23.5];
   const finalFocus: Vec = [-0.7, 1.9, -3.8];
   const eye = blend(blend(startEye, followEye, dive), finalEye, review);
@@ -187,7 +187,7 @@ export function camera(p: number, t: number, w: number, h: number): View {
     ),
     cy: mix(
       mix(portrait ? 0.54 : 0.51, 0.48 - crossing * 0.055 - approach * .055, dive),
-      portrait ? .5 + (57 - .114 * focal) / h : .56 - .063 * focal / h,
+      portrait ? .5 + ((upper - lower) / 2 - .114 * focal) / h : .53 - .063 * focal / h,
       review,
     ),
     focal: mix(
