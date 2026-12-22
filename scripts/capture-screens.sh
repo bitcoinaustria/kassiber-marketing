@@ -118,7 +118,13 @@ snap() { # name, then rune scene args
 snap overview     --scene route --route /overview
 snap add          --scene wallets-add
 snap transactions --scene route --route '/transactions?period=all'
-snap transfers    --scene route --route /transfers
+# Matches (/transfers) opens on the demo's purchases without a fiat leg; scroll to
+# its own-wallet transfers and the swap, then move the pointer off the rows.
+cat > "$work/matches-scroll.json" <<'JSON'
+{"events": [{"t": 0.3, "type": "scroll", "x": 900, "y": 500, "dx": 0, "dy": -330, "dur": 0.5},
+  {"t": 1.3, "type": "move", "x": 760, "y": 20}, {"t": 2, "type": "mark", "name": "end"}]}
+JSON
+snap transfers    --scene route --route /transfers --script "$work/matches-scroll.json"
 snap xfer-swap    --scene xfer-swap
 snap graph-full   --scene graph-full
 snap reports      --scene route --route /reports

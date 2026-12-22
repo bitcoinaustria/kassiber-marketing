@@ -32,7 +32,7 @@
         { "t": 4.8, "type": "bit", "every": 0.14 },
         { "t": 6.2, "to": "add-source-bitcoin-core", "at": [0.35, 0.5], "dur": 0.7 },
         { "t": 7.0, "tap": true },
-        { "t": 8.0, "to": "add-source-bitbox", "at": [0.35, 0.5], "dur": 0.6 },
+        { "t": 8.0, "to": "add-hardware-bitbox", "at": [0.35, 0.5], "dur": 0.6 },
         { "t": 8.7, "tap": true }
       ]
     },
@@ -40,29 +40,34 @@
       "scene": ["--scene", "xfer-swap"],
       "start": [700, 640],
       "poster": 0,
-      "end": 10.5,
+      "end": 11.0,
       "steps": [
-        { "t": 0.4, "to": [560, 200], "dur": 0.8 },
-        { "t": 1.6, "to": [520, 400], "dur": 0.7 },
-        { "t": 2.4, "scroll": -260, "dur": 1.2 },
-        { "t": 4.2, "to": [610, 330], "dur": 0.8 },
-        { "t": 5.4, "to": [860, 380], "dur": 1.0 },
-        { "t": 6.8, "scroll": -300, "dur": 1.2 },
-        { "t": 8.4, "to": [700, 520], "dur": 0.8 }
+        { "t": 0.4, "to": "graph-route-out", "dur": 0.8 },
+        { "t": 1.5, "to": "graph-route-in", "dur": 0.8 },
+        { "t": 2.7, "to": [800, 150], "dur": 0.6 },
+        { "t": 3.4, "scroll": -230, "dur": 1.0 },
+        { "t": 4.8, "to": [640, 230], "dur": 0.7 },
+        { "t": 5.6, "to": [960, 230], "dur": 1.6, "ease": "linear" },
+        { "t": 7.6, "to": "graph-amt-0-input:in-0", "dur": 0.8 },
+        { "t": 8.6, "tap": true },
+        { "t": 9.6, "to": [870, 600], "dur": 0.8 }
       ]
     },
     "reports": {
       "scene": ["--scene", "route", "--route", "/reports"],
+      "realtime": true,
       "start": [760, 600],
       "poster": 0,
-      "end": 11.5,
+      "end": 17.5,
       "steps": [
         { "t": 0.3, "to": [680, 430], "dur": 0.6 },
         { "t": 1.0, "scroll": -420, "dur": 1.4 },
-        { "t": 3.4, "scroll": -420, "dur": 1.4 },
-        { "t": 5.8, "scroll": -460, "dur": 1.4 },
-        { "t": 7.6, "to": "rep-fmt-tax", "dur": 0.8 },
-        { "t": 8.6, "tap": true }
+        { "t": 3.0, "scroll": -300, "dur": 1.2 },
+        { "t": 4.6, "to": "rep-file-tax", "at": [0.2, 0.5], "dur": 0.8 },
+        { "t": 5.6, "tap": true },
+        { "t": 6.4, "to": [760, 420], "dur": 0.9 },
+        { "t": 12.6, "scroll": -700, "dur": 1.6 },
+        { "t": 15.0, "to": [760, 330], "dur": 1.2 }
       ]
     },
     "ask": {
