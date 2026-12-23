@@ -46,7 +46,11 @@ pnpm run dev
 ```sh
 pnpm run typecheck
 pnpm run build
+node scripts/check-verify.mjs
 ```
+
+The last command tests the built `/verify/` page and that no other page loads
+its code. Details are in `src/lib/kassiber-verify/README.md`.
 
 ## Deployment
 

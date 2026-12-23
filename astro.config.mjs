@@ -1,3 +1,4 @@
+import offlineVerify from "./scripts/offline-verify.mjs";
 import { defineConfig } from "astro/config";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -49,7 +50,7 @@ const optimizeHomepageStyles = {
 
 export default defineConfig({
   site,
-  integrations: [optimizeHomepageStyles],
+  integrations: [optimizeHomepageStyles, offlineVerify],
   build: {
     inlineStylesheets: "never",
   },

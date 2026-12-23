@@ -20,7 +20,7 @@ const SECURITY_MD_URL = `${GITHUB_REPOSITORY_URL}/blob/main/SECURITY.md`;
   heading="Security Policy"
   lede="Kassiber holds your financial history, so it is worth being precise about what it defends against and what it does not. Report vulnerabilities privately; the full threat model lives in SECURITY.md next to the code."
   effectiveDate="2026-07-29"
-  lastUpdated="2026-07-29"
+  lastUpdated="2026-12-23"
   sections={sections}
 >
   <section id="reporting">
@@ -105,8 +105,9 @@ const SECURITY_MD_URL = `${GITHUB_REPOSITORY_URL}/blob/main/SECURITY.md`;
         defeats everything.
       </li>
       <li>
-        <strong>Releases are currently unsigned.</strong> Check the SHA-256 manifest until release
-        signing lands.
+        <strong>Check the release manifest.</strong> Current releases include a signed SHA-256
+        manifest. Use <code>kassiber verify-download</code> to check a download. The release signature
+        covers the manifest. An export proof can include this manifest to identify an approved program. The release key never signs individual reports.
       </li>
       <li>
         <strong>Alpha, unaudited.</strong> Expect bugs, including security-relevant ones.

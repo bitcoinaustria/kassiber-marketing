@@ -391,6 +391,15 @@ const MANIFESTO = [
         </details>
 
         <details class="faq-item" name="faq">
+          <summary>Someone sent me an export. How can I check the file?</summary>
+          <p>
+            Open <a href="/verify/">Verify</a> and drop in the report PDF. For other exports, choose the original
+            QR image and then the file or folder. Scanning the code alone lets you compare files.
+            If the sender included calculated totals, Verify shows them for you to compare with the report. Everything runs locally.
+          </p>
+        </details>
+
+        <details class="faq-item" name="faq">
           <summary>Do I need to run my own node?</summary>
           <p>
             No. Kassiber ships with default sync backends. Those servers can see
@@ -431,7 +440,7 @@ const MANIFESTO = [
         <details class="faq-item" name="faq">
           <summary>How do I know the download is genuine?</summary>
           <p>
-            Every release ships a SHA-256 manifest signed with the project's
+            Current releases ship a SHA-256 manifest signed with the project's
             SSH release key, and <code>kassiber verify-download</code> checks a
             file against it. The source is public if you prefer to build it
             yourself.
