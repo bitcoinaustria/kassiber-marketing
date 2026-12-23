@@ -13,6 +13,8 @@
   // workers.dev must stay on: PR preview URLs are served from it.
   "workers_dev": true,
   "preview_urls": true,
+  // Workers Builds runs wrangler preview for branches. Static assets are inherited.
+  "previews": {},
   "observability": {
     "enabled": true
   }
