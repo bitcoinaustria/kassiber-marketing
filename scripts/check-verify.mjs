@@ -81,8 +81,10 @@ Object.defineProperty(navigator, "mediaDevices", {value: {
   },
 }});
 Object.assign(get("feed"), {play: async () => {}, videoWidth:width, videoHeight:width, readyState:2});
-const moduleName = readdirSync("dist/_astro").find(p => p.startsWith("verify.") && p.endsWith(".js"));
-assert(moduleName);
+const modules = [...page.matchAll(/<script\b[^>]*\ssrc="\/_astro\/([\w.-]+\.js)"/g)]
+  .map(match => match[1]).filter(name => read("dist/_astro/" + name, "utf8").includes("offline-wasm"));
+assert.equal(modules.length, 1);
+const [moduleName] = modules;
 await import("../dist/_astro/" + moduleName);
 assert.equal(location.href, url);
 for (let i = 0; i < 100 && get("scan").disabled; i++) await wait(20);
@@ -201,6 +203,8 @@ assert(!standalone.includes("Download offline copy"));
 assert(!/E 1kv|Box 174|KZ174|eyebrow/.test(standalone));
 const embedded = standalone.match(/id="offline-wasm">([^<]+)<\/script>/)[1];
 const local = standalone.match(/<script type="module">([\s\S]+?)<\/script>/)[1];
+assert.equal(local, read("dist/_astro/" + moduleName, "utf8"));
+assert(standalone.includes(".verify") && !standalone.includes("@font-face"));
 nodes.clear();
 get("offline-wasm").textContent = embedded;
 globalThis.fetch = () => { requests.push("offline"); throw Error("offline"); };

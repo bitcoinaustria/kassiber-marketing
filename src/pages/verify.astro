@@ -86,7 +86,7 @@ import Layout from "../layouts/Layout.astro";
         <pre>kassiber-proof Report.pdf
 kassiber-proof Report.xlsx.verify-qr.png Report.xlsx</pre>
         <p>It also rebuilds report PDFs that carry an export proof and checks that the pages match. PDFs with minimal disclosure and source-of-funds PDFs are not rebuilt, so their figures cannot be compared this way. Other figures, such as holdings and country tax forms, are not compared with the ledger.</p>
-        <p>Look for kassiber-proof-linux-x64.tar.gz in the release downloads or build the tool from a Kassiber checkout with proof support.</p>
+        <p>For releases that include <code>kassiber-proof-linux-x64.tar.gz</code>, unpack the archive to get the tool. You can also build it from a Kassiber checkout with proof support.</p>
         <pre>cargo build --locked --release -p kassiber-reports --bin kassiber-proof --features proof-reader</pre>
       </details>
       <details>

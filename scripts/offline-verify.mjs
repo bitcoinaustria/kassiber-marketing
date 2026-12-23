@@ -7,20 +7,21 @@ const route = "verify/kassiber-verify.html";
 
 async function bundle({dir}) {
   const page = await readFile(new URL("verify/index.html", dir), "utf8");
-  const asset = async pattern => {
-    const path = page.match(pattern)?.[1];
-    assert(path, "Missing verifier asset " + pattern);
-    return readFile(new URL(path, dir), "utf8");
-  };
-  const script = await asset(/src="\/(_astro\/verify\.[^"]+\.js)"/);
-  const css = (await Promise.all([
-    asset(/href="\/(_astro\/Layout\.[^"]+\.css)"/),
-    asset(/href="\/(_astro\/verify\.[^"]+\.css)"/),
-  ])).join("\n").replace(/@font-face\{[^}]+\}/g, "");
+  // Vite may name shared chunks after a different page. Follow the generated
+  // tags in document order and identify the verifier by its offline entry.
+  const assets = pattern => Promise.all(Array.from(page.matchAll(pattern),
+    ([, path]) => readFile(new URL(path, dir), "utf8")));
+  const scripts = await assets(/<script\b[^>]*\ssrc="\/(_astro\/[\w.-]+\.js)"/g);
+  const verifiers = scripts.filter(source => source.includes("offline-wasm"));
+  assert.equal(verifiers.length, 1, "Expected exactly one offline verifier module");
+  const [script] = verifiers;
+  const styles = await assets(/<link\b(?=[^>]*\srel="stylesheet")[^>]*\shref="\/(_astro\/[\w.-]+\.css)"/g);
+  assert(styles.length && styles.some(style => style.includes(".verify")), "Missing verifier styles");
+  const css = styles.join("\n").replace(/@font-face\{[^}]+\}/g, "");
   const wasmPath = script.match(/\/(_astro\/kassiber_verify_bg\.[\w-]+\.wasm)/)?.[1];
   assert(wasmPath, "Missing verifier Wasm");
   const wasm = await readFile(new URL(wasmPath, dir), "base64");
-  assert(!script.includes("</script>") && script.includes("offline-wasm"));
+  assert(!script.includes("</script>"));
   const article = page.match(/<article\b.*?<\/article>/s)[0]
     .replace(/<a class="offline"[^>]*>.*?<\/a>/s, "")
     .replace("Checks run on your device. Download a copy to use offline.", "This offline copy runs on your device.")
