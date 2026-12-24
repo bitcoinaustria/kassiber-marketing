@@ -1,121 +1,84 @@
 ---
-import example from "../lib/kassiber-verify/example.pdf?url&inline";
-import DitherField from "../components/DitherField.astro";
+// One page for every version of Kassiber Proof. The file says which one it is.
+import example from "../lib/kassiber-verify/example.pdf?url";
 import Layout from "../layouts/Layout.astro";
 ---
-<Layout title="Verify · Kassiber" description="Verify a calculation proof or compare an export with its QR code. The comparison runs locally in your browser and works offline.">
-  <div class="verify-sky" aria-hidden="true"><DitherField mode="horizon" cell={3} seed={1} /></div>
+<Layout title="Verify · Kassiber" description="Check a Kassiber report in your browser: is it genuine, are its figures right, was it changed? Nothing is uploaded.">
   <article class="verify">
     <header>
-      <h1 class="display">Verify an export.</h1>
-      <p>Check an export, its proof or its QR code.<br />Checks run on your device. Download a copy to use offline.</p>
+      <h1 class="display">Is this report genuine?</h1>
+      <p>Drop it here and find out. Nothing is uploaded.</p>
     </header>
 
-    <section class="surface tool" aria-label="Export check">
-      <div class="top">
-        <span class="local"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Local only</span>
-      </div>
+    <div class="stage">
+    <canvas id="hole" aria-hidden="true"></canvas>
+    <section class="tool" id="tool" data-state="start" aria-label="Report check">
       <noscript>Enable JavaScript and WebAssembly to check files on this page.</noscript>
-      <div id="result" hidden>
-        <h2 id="scope"></h2>
-        <p id="facts" class="facts">
-          <span>Code details</span>
-          <span id="country-row">Country <b id="country"></b></span>
-          <span id="type-row">Type <b id="type"></b></span>
-          <span id="build-row">Stated version <b id="build"></b></span>
-        </p>
-        <p id="release"></p>
-        <p id="limits"></p>
-        <div id="verified" hidden>
-          <a id="sample" hidden download="Kassiber-example.pdf" href={example}>Download example PDF ↓</a>
-          <h3 id="figures-title">Calculated amounts</h3>
-          <div id="amounts"></div>
-          <details><summary>Proof details</summary><pre id="program"></pre></details>
-        </div>
+
+      <div id="result" class="surface" hidden aria-live="polite">
+        <h2 id="verdict"></h2>
+        <ul id="facts"></ul>
+        <p id="note"></p>
+        <details id="details"><summary>Proof details</summary><pre id="raw"></pre></details>
+      </div>
+
+      <div id="busy" hidden role="status">
+        <p id="doing"></p>
+        <button id="cancel" class="btn btn-ghost">Cancel</button>
       </div>
 
       <div id="camera" hidden>
         <video id="feed" autoplay playsinline muted></video>
-        <button id="stop" class="btn btn-ghost">Close camera</button>
+        <button id="close" class="btn btn-ghost">Close camera</button>
       </div>
+
       <div id="drop">
-        <svg class="scan-icon" width="56" height="56" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M5 17V9q0-4 4-4h8m22 0h8q4 0 4 4v8m0 22v8q0 4-4 4h-8m-22 0H9q-4 0-4-4v-8"/>
-          <path d="M15 15h10v10H15zm16 0h10v10H31zM15 31h10v10H15z"/>
-          <path stroke-width="3" d="M31 31h4v5h6m-10 5h4m6-10h.1m0 10h.1"/>
-        </svg>
-        <h2 id="prompt">Drop a PDF, proof or QR image here</h2>
-        <p id="hint">A PDF with a QR code page works on its own.</p>
+        <h2 id="prompt">Drop your report here</h2>
+        <p id="hint" role="status">A PDF, or the QR image saved beside another file.</p>
         <div class="actions">
           <button class="btn btn-primary" id="choose" disabled>Choose file</button>
-          <button class="btn btn-ghost" id="folder" hidden>Choose folder</button>
-          <button class="btn btn-ghost" id="scan" disabled>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V8q0-2 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-            Scan with camera
-          </button>
+          <button class="btn btn-primary" id="folder" hidden>Choose folder</button>
+          <button class="btn btn-ghost" id="scan" disabled>Scan QR code</button>
         </div>
-        <input hidden type="file" id="image" accept=".kproof,.pdf,.png,.jpg,.jpeg,application/pdf,image/jpeg,image/png"/>
-        <input hidden type="file" id="original"/>
+        <input hidden type="file" id="file"/>
         <input hidden type="file" id="directory" multiple/>
       </div>
-      <p id="status" role="status" aria-live="polite">Loading…</p>
+
       <div class="foot">
-        <button id="example" disabled>Try an example proof</button>
+        <button id="example" disabled>Try an example</button>
         <button id="clear" hidden>Start over</button>
-        <a class="offline" download="kassiber-verify.html" href="/verify/kassiber-verify.html">Download offline copy <span aria-hidden="true">↓</span></a>
+        <a class="offline" download="kassiber-verify.html" href="/verify/kassiber-verify.html">Keep an offline copy <span aria-hidden="true">↓</span></a>
       </div>
+      <a id="sample" hidden href={example}>Example</a>
     </section>
+    </div>
 
     <section class="explanation">
-      <h2 class="display">What did you verify?</h2>
-      <p>A report can carry an export proof, a calculation proof or a comparison code. The result tells you which checks passed.</p>
+      <h2 class="display">Proof, not promises.</h2>
+      <p>A Kassiber Proof is mathematics. It shows that a report is right without showing the wallets behind it.</p>
       <div class="surface faq">
       <details>
-        <summary>Where is the export proof?</summary>
-        <p>Drop the original report PDF here. For a spreadsheet, CSV, archive, folder or single-page confirmation, choose the original QR image saved beside it, then the export. A photo or camera scan reads the code alone. Keep the original PNG to preserve its proof.</p>
-        <p>With proof generation enabled, a RISC Zero program reads the actual file bytes and computes their check code. Anyone with those files can run the program. A signed program identifies the approved check, not the application that wrote the files.</p>
+        <summary>What does it prove?</summary>
+        <p><b>Tax report.</b> Kassiber’s own tax engine calculated these totals from the recorded transactions.</p>
+        <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The other transactions, addresses and amounts stay hidden. Links the blockchain does not show are counted separately.</p>
       </details>
       <details>
-        <summary>How does a calculation proof work?</summary>
-        <p>For full reports, the sender can include calculated totals for all years and wallets. RISC Zero verifies that the program calculated those amounts from private ledger entries. The program checks the file and calculates the totals separately, so the proof alone cannot tell whether the report shows the same figures. This page displays the totals for you to compare.</p>
-        <p>The proof covers the summary in that file. It cannot establish who supplied the data, whether every transaction was included or which app was installed. The amounts and calculation settings are visible to anyone with the file. Check that the selected policy fits your situation.</p>
+        <summary>What can no proof show?</summary>
+        <p>Whether a wallet is missing, what someone paid in cash, or whether a document tells the truth. It also doesn’t name the person who made the report.</p>
       </details>
       <details>
-        <summary>Can the figures be compared automatically?</summary>
-        <p>Yes, with <code>kassiber-proof</code>, a separate offline command-line tool. For a full report with calculated totals, it compares disposal proceeds including income, cost basis of disposals and realized gain including income with the proven totals to two decimal places. For spreadsheets, it reads the stored numbers. Excel formatting can change how they appear. This works for PDF, XLSX and CSV ZIP exports from all countries.</p>
-        <pre>kassiber-proof Report.pdf
-kassiber-proof Report.xlsx.verify-qr.png Report.xlsx</pre>
-        <p>It also rebuilds report PDFs that carry an export proof and checks that the pages match. PDFs with minimal disclosure and source-of-funds PDFs are not rebuilt, so their figures cannot be compared this way. Other figures, such as holdings and country tax forms, are not compared with the ledger.</p>
-        <p>For releases that include <code>kassiber-proof-linux-x64.tar.gz</code>, unpack the archive to get the tool. You can also build it from a Kassiber checkout with proof support.</p>
-        <pre>cargo build --locked --release -p kassiber-reports --bin kassiber-proof --features proof-reader</pre>
+        <summary>Where is the proof?</summary>
+        <p>Inside the PDF. For a spreadsheet or a ZIP it is in the QR image saved beside it: choose that image first, then the file. A photo of a QR code can only show that a file is unchanged.</p>
       </details>
       <details>
-        <summary>How do I compare a PDF?</summary>
-        <p>Drop the original PDF here. If it has a Kassiber comparison page, your browser reads the code on the last page and checks the file against it. This can catch accidental changes, even to the comparison page itself.</p>
-        <p>If you received a QR code separately, scan it first or drop the QR image and PDF together. The separate code takes priority.</p>
-      </details>
-      <details>
-        <summary>What about other files and folders?</summary>
-        <p>Scan the QR code or choose its PNG or JPEG image. Then select the file or folder. For folders, every file and relative path counts. For a ZIP, choose the original archive. This works across countries and report types.</p>
-      </details>
-      <details>
-        <summary>Can I do this offline?</summary>
-        <p>Yes. Once this page is loaded, you can disconnect. For later use, download the offline copy and open it in your browser. In Kassiber, you can also choose Verify in Reports to check a proof or compare a PDF with its code. Camera access depends on your browser.</p>
-      </details>
-      <details>
-        <summary>What does a QR match tell me?</summary>
-        <p>The file matches the code. Someone could replace both together. For an independent check, get the code through a channel you trust. Version labels on ordinary exports come from the sender.</p>
-      </details>
-      <details>
-        <summary>Do my files leave my device?</summary>
-        <p>No. The host can see the page visit. The part after # stays out of the HTTP request. This page removes it from the address bar, reads files and camera frames in this tab and stores nothing. Your QR reader, browser history or extensions may retain the link.</p>
-        <p>File codes contain a randomized checksum and any supplied labels. Anyone with a code can test candidate exports. For sensitive records, review and run a local copy.</p>
-      </details>
-      <details>
-        <summary>Which releases can I verify?</summary>
-        <p>Proof files can carry a signed Kassiber release manifest. This page checks the program ID, release version and full Git commit against that manifest using the built-in Ed25519 key.</p>
+        <summary>How does it work?</summary>
+        <p>The calculation runs in a virtual machine that proves every step without revealing its data. This is called a zero-knowledge proof. It needs no server and no trust in the sender. The proof names the program that ran, and our release key signs the programs we approve:</p>
         <code>SHA256:UzYeHzOEIbanmYDAylIaGhI6dGFvhNOkszPXwUgzo9M</code>
-        <p>Any release with a supported proof format and a valid signature from this key can be checked offline. A development proof is marked separately. An older manifest without a program ID cannot authenticate a calculation. The same program can appear in more than one release.</p>
+        <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> for this. It is new and has not been audited yet. <a href="https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md">Read the details</a>.</p>
+      </details>
+      <details>
+        <summary>Who sees my file?</summary>
+        <p>Nobody. This page checks it on your device and stores nothing. You can go offline once it has loaded, or keep a copy that never needs the internet.</p>
       </details>
       </div>
     </section>
@@ -127,87 +90,88 @@ kassiber-proof Report.xlsx.verify-qr.png Report.xlsx</pre>
 </script>
 
 <style>
-  .verify-sky { position:absolute; inset:0 0 auto; height:clamp(670px, 85vh, 960px); pointer-events:none; mask-image:linear-gradient(black 80%,transparent); }
-  .verify { position:relative; width:min(100% - 36px, 760px); margin:clamp(32px, 6vw, 88px) auto 48px; }
-  header,.explanation { text-align:center; }
-  .offline { display:inline-flex; gap:7px; color:var(--fg-muted); font-size:14px; }
-  .offline:hover,.foot button:hover { color:var(--fg); }
-  [hidden] { display: none !important; }
-  h1 { font-size: clamp(40px, 6.4vw, 76px); }
-  p { color: var(--fg-muted); line-height: 1.6; margin-top: 10px; }
-  header p { font-size: 17px; max-width: 54ch; margin: 18px auto 0; text-wrap: balance; }
-  .tool { display: flex; flex-direction: column; margin: 36px auto 0; max-width: 680px; padding: clamp(16px, 3vw, 24px); border-radius: var(--radius-lg); }
-  .top, .foot, .actions, .local { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .top, .foot { justify-content: space-between; }
-  .local { margin-left:auto; color: var(--fg-dim); gap: 6px; font-size: 13px; }
-  .foot { margin-top: 14px; }
-  .foot button { color: var(--accent-soft); font-size: 14px; padding: 5px 0; }
-  .actions { justify-content: center; margin-top: 20px; }
-  /* Once a code is loaded, picking the file is the next step. */
-  #choose[hidden] + #folder { background: var(--fg); color: #171717; }
-  button:disabled { opacity: .6; cursor: wait; }
-  #drop, #camera { margin-top: 22px; text-align: center; border: 1px dashed var(--border-strong); border-radius: var(--radius); padding: clamp(28px,4vw,44px) 16px; background: rgb(10 10 10 / .82); }
-  #drop.active { background: var(--accent-dim); border-color: var(--accent); }
-  .scan-icon { color: var(--accent); margin: 0 auto 22px; }
-  #hint { max-width: 48ch; margin: 8px auto; font-size: 14px; }
-  #feed { width: 100%; max-height: 42vh; display: block; margin: 0 auto 16px; }
-  #status { font-size: 15px; margin-top: 16px; }
-  #status:empty, #release:empty, #limits:empty { display: none; }
-  [data-state="warning"] { color: var(--warn); }
+  .verify { position:relative; margin:clamp(24px, 5vw, 64px) 0 48px; }
+  header, .tool, .explanation { width:min(100% - 36px, 760px); margin-inline:auto; }
+  header, .explanation { text-align:center; }
+  [hidden] { display:none !important; }
+  h1 { font-size:clamp(40px, 6.4vw, 76px); }
+  h2 { font-size:20px; letter-spacing:-.025em; font-weight:500; }
+  p { color:var(--fg-muted); line-height:1.6; margin-top:10px; }
+  header p { font-size:17px; margin:18px auto 0; text-wrap:balance; }
 
-  /* The result reads as plain text: the answer, what it means, then what the
-     sender said about the file. The status line moves up under the answer. */
-  #result { display: contents; }
-  .top, noscript { order: -4; }
-  #scope { order: -3; margin-top: 28px; font-size: clamp(26px, 4vw, 32px); line-height: 1.15; letter-spacing: -.035em; text-wrap: balance; }
-  #scope[data-state="ok"] { color: var(--ok); }
-  #scope[data-state="ok"]::before { content: "✓ " / ""; }
-  #scope[data-state="warning"]::before { content: "✕ " / ""; }
-  #result:not([hidden]) ~ #status { order: -2; margin-top: 10px; max-width: 56ch; font-size: 16px; text-wrap: pretty; }
-  #result:has(#scope[data-state="warning"]) ~ #status { color: var(--fg-muted); }
-  .facts, #release, #limits { order: -1; font-size: 14px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 20px; color: var(--fg-dim); }
-  .facts span { min-width: 0; overflow-wrap: anywhere; }
-  .facts b { color: var(--fg); font-weight: 500; }
-  #release, #limits { max-width: 64ch; margin-top: 6px; text-wrap: pretty; }
-  #limits, #release:not([data-state="warning"]) { color: var(--fg-dim); }
-  #verified { order:-1; margin-top:20px; }
-  #sample { display:inline-block; margin-bottom:16px; font-size:14px; color:var(--accent-soft); }
-  #verified h3 { font-size:17px; font-weight:500; margin-bottom:8px; }
-  #amounts { white-space: pre-line; font-size:15px; line-height:1.75; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; max-height:24rem; overflow:auto; }
-  #program { white-space: pre-wrap; overflow-wrap:anywhere; font:13px/1.6 var(--font-mono); color:var(--fg-muted); }
-  #release { overflow-wrap:anywhere; }
-  h2 { font-size: 20px; letter-spacing: -.025em; font-weight: 500; }
+  /* The report falls into the hole: the picture is the place to drop it. */
+  .stage { --cell:5px; position:relative; }
+  #hole { position:absolute; top:0; left:0; width:100%; height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
+  .tool { position:relative; display:flex; flex-direction:column; gap:20px; }
+  .foot, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+  .foot { justify-content:space-between; }
+  .foot button { color:var(--accent-soft); font-size:14px; padding:5px 0; }
+  .offline { display:inline-flex; gap:7px; margin-left:auto; color:var(--fg-muted); font-size:14px; }
+  .offline:hover, .foot button:hover { color:var(--fg); }
+  .actions { justify-content:center; margin-top:20px; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:calc(121 * var(--cell)); padding:0 16px 22px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
+  #drop.active { border-color:var(--accent); }
+  #prompt, #doing { font-size:clamp(22px, 3vw, 28px); line-height:1.2; color:var(--fg); margin:0; }
+  #hint { max-width:48ch; margin:8px auto 0; font-size:15px; }
+  #busy .btn { margin-top:20px; }
+  #camera { position:relative; text-align:center; padding:24px 16px; }
+  #feed { width:100%; max-height:52vh; display:block; margin:0 auto 16px; border-radius:var(--radius); background:#000; }
 
-  /* With a code loaded, choosing the file is a single row. */
-  #result:not([hidden]) ~ #drop { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 24px; margin-top: 26px; padding: 18px 20px; text-align: left; }
-  #result:not([hidden]) ~ #drop .scan-icon { display: none; }
-  #result:not([hidden]) ~ #drop #prompt { font-size: 16px; letter-spacing: -.015em; }
-  #result:not([hidden]) ~ #drop #hint { grid-row: 2; max-width: none; margin: 4px 0 0; }
-  #result:not([hidden]) ~ #drop .actions { grid-area: 1 / 2 / span 2; margin: 0; }
+  /* The answer takes the place of the question. */
+  .verify:has(.tool[data-state="done"]) header { display:none; }
+  .tool[data-state="done"] { padding-top:calc(76 * var(--cell)); max-width:680px; }
+  #result { padding:clamp(18px, 3.4vw, 30px); border-radius:var(--radius-lg); }
+
+  /* The verdict first, then one row for each thing the proof says. */
+  #verdict { font-size:clamp(26px, 4vw, 34px); line-height:1.15; letter-spacing:-.035em; text-wrap:balance; }
+  #result[data-ok="false"] #verdict { color:var(--warn); }
+  #facts { list-style:none; margin:22px 0 0; padding:0; }
+  #facts:empty { display:none; }
+  #facts :global(li) { position:relative; padding:14px 0 14px 40px; border-top:1px solid var(--border); }
+  #facts :global(li)::before { content:"✓" / ""; position:absolute; left:4px; top:13px; font-size:18px; color:var(--ok); }
+  #facts :global(li[data-ok="false"])::before { content:"!" / ""; left:8px; color:var(--warn); font-weight:600; }
+  #facts :global(strong) { font-weight:500; font-size:16px; }
+  #facts :global(p) { color:var(--fg-muted); margin-top:3px; font-size:15px; line-height:1.5; }
+  #facts :global(p.id) { font:12px/1.5 var(--font-mono); color:var(--fg-dim); overflow-wrap:anywhere; }
+  #facts :global(table) { width:100%; margin-top:8px; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; }
+  #facts :global(th), #facts :global(td) { padding:5px 0 5px 12px; text-align:right; font-weight:400; }
+  #facts :global(th) { color:var(--fg-dim); font-size:13px; }
+  #facts :global(th:first-child) { text-align:left; padding-left:0; }
+  #facts :global(tr:last-child:not(:nth-child(2)) td) { border-top:1px solid var(--border); }
+  #note { font-size:14px; color:var(--fg-dim); }
+  #note:empty { display:none; }
+  #details { margin-top:6px; }
+  #details summary { padding:12px 0; font-size:14px; color:var(--fg-muted); }
+  #raw { margin:0; max-height:18rem; overflow:auto; font:12px/1.6 var(--font-mono); color:var(--fg-dim); white-space:pre-wrap; overflow-wrap:anywhere; }
+
+  /* With an answer on the page, the next file is a single row. */
+  .tool[data-state="done"] #drop { flex-flow:row wrap; min-height:0; gap:8px 20px; padding:14px 18px; text-align:left; border-color:var(--border-strong); background:rgb(10 10 10 / .82); }
+  .tool[data-state="done"] #hint { display:none; }
+  .tool[data-state="done"] #prompt { flex:1 1 12ch; font-size:16px; }
+  .tool[data-state="done"] .actions { margin:0; }
+
   .explanation { margin-top:clamp(88px,11vw,150px); }
-  .explanation h2 { font-size: clamp(32px,4.2vw,52px); }
-  .explanation > p { max-width:58ch; margin:20px auto 32px; text-wrap:pretty; }
+  .explanation h2 { font-size:clamp(32px,4.2vw,52px); }
+  .explanation > p { max-width:48ch; margin:20px auto 32px; text-wrap:pretty; }
   .faq { padding:4px clamp(16px,3vw,26px); text-align:left; }
-  details + details { border-top: 1px solid var(--border); }
+  .faq details + details { border-top:1px solid var(--border); }
   summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:22px 2px; font-size:16px; font-weight:500; }
   summary::-webkit-details-marker { display:none; }
   summary::after { content:""; flex:none; width:11px; height:11px; background:linear-gradient(currentColor,currentColor) center / 11px 1.5px no-repeat, linear-gradient(currentColor,currentColor) center / 1.5px 11px no-repeat; color:var(--fg-dim); transition:transform .35s var(--ease-out); }
   details[open] summary::after { transform:rotate(45deg); color:var(--accent); }
-  details p { margin:0 0 16px; max-width:64ch; font-size:15px; }
-  details > :last-child:not(summary) { margin-bottom:22px; }
-  code { font:13px var(--font-mono); overflow-wrap:anywhere; }
-  details > code { display:block; margin-bottom:16px; }
-  .faq pre { margin:0 0 16px; font:13px/1.6 var(--font-mono); color:var(--fg-muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .faq p { margin:0 0 14px; max-width:64ch; font-size:15px; }
+  .faq b { color:var(--fg); font-weight:500; }
+  .faq a { color:var(--accent-soft); }
+  .faq code { display:block; margin-bottom:14px; font:13px var(--font-mono); overflow-wrap:anywhere; }
+  .faq details > :last-child:not(summary) { margin-bottom:22px; }
   @media(max-width:520px) {
-    .btn { flex:1 1 100%; }
-    header p { font-size:15px; }
-    .foot button,.offline { font-size:13px; }
-    .verify { width:calc(100% - 24px); }
-    .scan-icon { width:42px; height:42px; margin-bottom:14px; }
-    #prompt { font-size:18px; }
-    #hint { max-width:30ch; }
-    #result:not([hidden]) ~ #drop { grid-template-columns: minmax(0, 1fr); padding: 16px; }
-    #result:not([hidden]) ~ #drop .actions { grid-area: 3 / 1; margin-top: 14px; }
+    .stage { --cell:4px; }
+    #drop, #busy { min-height:calc(100 * var(--cell) + 210px); }
+    #drop .btn { flex:1 1 100%; }
+    .tool[data-state="done"] #drop .btn { flex:0 1 auto; }
+    header, .tool, .explanation { width:calc(100% - 24px); }
+    #facts :global(table) { font-size:13px; }
+    #facts :global(td), #facts :global(th) { padding-left:6px; }
   }
 </style>

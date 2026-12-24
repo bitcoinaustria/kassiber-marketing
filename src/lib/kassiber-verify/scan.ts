@@ -1,7 +1,7 @@
-import { decode_qr } from "./kassiber_verify.js";
+import { run } from "./program";
 
 // The decoder returns data only. No URL from a scanned image is ever opened.
-export function readFrame(source: ImageBitmap | HTMLVideoElement): string {
+export async function readFrame(source: ImageBitmap | HTMLVideoElement): Promise<string> {
   const width = "videoWidth" in source ? source.videoWidth : source.width;
   const height = "videoHeight" in source ? source.videoHeight : source.height;
   const scale = Math.min(1, 1800 / Math.max(width, height));
@@ -18,7 +18,7 @@ export function readFrame(source: ImageBitmap | HTMLVideoElement): string {
     const p = i * 4;
     gray[i] = (77 * rgba[p] + 150 * rgba[p + 1] + 29 * rgba[p + 2]) >> 8;
   }
-  return decode_qr(w, h, gray);
+  return run(["scan", String(w), String(h)], [gray]);
 }
 
 export function startCamera(feed: HTMLVideoElement, found: (code: string) => void, fail: (message: string) => void) {
@@ -27,14 +27,15 @@ export function startCamera(feed: HTMLVideoElement, found: (code: string) => voi
   let timer: number | undefined;
   const timeout = window.setTimeout(() => fail("Scan timed out. Try a closer photo."), 60_000);
 
-  function tick() {
+  async function tick() {
     if (stopped) return;
     if (feed.readyState >= 2 && feed.videoWidth > 0) {
       let code: string | undefined;
-      try { code = readFrame(feed); } catch { /* Wait for another frame. */ }
+      try { code = await readFrame(feed); } catch { /* Wait for another frame. */ }
+      if (stopped) return;
       if (code) return found(code);
     }
-    timer = window.setTimeout(tick, 300);
+    timer = window.setTimeout(() => void tick(), 300);
   }
 
   async function open() {
@@ -49,7 +50,7 @@ export function startCamera(feed: HTMLVideoElement, found: (code: string) => voi
     stream = media;
     feed.srcObject = stream;
     await feed.play();
-    tick();
+    void tick();
   }
 
   void open().catch(() => {

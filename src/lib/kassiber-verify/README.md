@@ -1,70 +1,54 @@
-# Experimental local report check
+# The report check at /verify/
 
-Only the /verify page imports this module. The site navigation, footer,
-homepage FAQ and privacy policy link to it without loading any of it. The Wasm module loads from the
-site before any file can be selected. Keep the route free of remote
-scripts, analytics, session replay and QR data in query strings. A website operator
-can see page requests and controls the served JS. For sensitive material,
-review and build a local copy of the Rust verifier.
+QR codes on reports link to `/verify/`. Neither the link nor the page shows a
+version: the file says which version of Kassiber Proof it carries. When a
+version 2 arrives, keep the module of version 1 and pick by the first line of
+the proof. Old reports must stay checkable.
 
-The generated kassiber_verify JS, TypeScript declarations and Wasm come
-from crates/kassiber-verify in bitcoinaustria/kassiber. Build with Rust
-1.99.1 and wasm-bindgen-cli 0.2.130 in that crate, then compare the four
-outputs before updating this directory.
+What a proof shows, and what it cannot, is described in
+[the Kassiber repository](https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md).
+Keep the page's words within that. In particular: a proof never shows who made
+a report or that its data is complete.
 
-    export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}/registry/src=registry"
-    cargo rustc --locked --release --target wasm32-unknown-unknown --no-default-features --features web --lib --crate-type cdylib
-    wasm-bindgen --target web --out-dir /tmp/kassiber-bindings target/wasm32-unknown-unknown/release/kassiber_verify.wasm
+## Files
 
-The example embeds example.pdf in both versions of the page. It is an actual
-full PDF report from a disposable two-transaction book with fictional data.
-Replace it when changing the pinned development image. KPROOF1 contains a
-RISC Zero receipt. KEXPORT1 binds the original file bytes or folder to a code.
-An optional KLEDGER1 calculation in that journal shows totals independently
-of the rendered figures. The page never compares the two. The native offline
-kassiber-proof tool rebuilds ordinary report PDFs and checks three figures of
-a full PDF, XLSX or CSV ZIP report against the ledger. Do not claim that check
-here. The regression checks an edit to the report bytes.
-Set VERIFY_EXPORT_FILE to an export with its original .verify-qr.png to test
-matching, substitution and damage to an attached proof. Exports with and without
-calculated totals both work. Separate several paths with a colon. Set VERIFY_PROOF_PDF to check
-another development calculation PDF offline. The
-verifier accepts the pinned development image as unsigned or a program attested
-by the embedded Ed25519 release key and a signed manifest. Check the release
-status separately. Never infer authorship, input completeness or accuracy from
-a calculation proof. The older sum proof is outside this verifier.
+- `kassiber-proof.wasm` and `kassiber-proof.js` are built, not written here:
 
-## File and folder checks
+      crates/kassiber-proof/browser/build.sh OUT
+      node crates/kassiber-proof/browser/check.mjs OUT
 
-The KFILE1 comparison supports exports from all countries and any file
-format. No report parser runs. All labels are optional and unverified.
-The QR link carries the code only in its fragment. Never log the full
-URL or transmit it to the site. The scanner accepts the exact canonical
-URL or bare payloads without navigating. The camera requires a click
-and stops on success, cancellation, timeout or hiding the tab.
+  Build them from the commit of a release and copy both files.
+- `program.ts` loads the module and runs one command at a time in a worker.
+- `check.ts` is the page. `result.ts` turns a proof into words and sums.
+- `black-hole.ts` draws the picture from the app's proof screen, and `stage.ts`
+  paces it: faster during a check, and its ending only when a proof held. It
+  reads no file and no result.
+- `scan.ts` reads a QR code from a picture or the camera.
+- `example.pdf` is a real proven source-of-funds report of a public payment
+  from 2009. It was made by a development build, so the page says it is not
+  signed. Replace it with one from the signed release before publishing.
 
-Keep QR files outside checked folders. Choose the root folder via the
-folder picker, or use a ZIP as a single file. Files stream into the Rust
-checker in 1 MiB chunks. It binds relative paths and file content, skips
-empty directories and orders names by UTF-8 bytes. See the Rust README
-for wire format and limits. A code can be replaced along with an export,
-so obtain it through a trusted channel.
+## Rules
 
-After building, run the regression from the site root with Node 24.
+- Only this page loads the module. It loads nothing from other hosts, no
+  analytics and no remote scripts.
+- A code comes only from the part of the address after the `#`, which browsers
+  never send. The page removes it at once. Never log or store it.
+- Never open a link found in a QR code.
+- The camera starts on a click and stops with a result, after a minute, or when
+  the tab is hidden.
+- The words for a changed file, a file that cannot be read and a proof that is
+  too new must stay different.
+
+`scripts/offline-verify.mjs` writes `verify/kassiber-verify.html` during the
+build: the same page as one file, with a policy that forbids all connections.
+
+## Test
+
+After `pnpm run build`, from the site root:
 
     node scripts/check-verify.mjs
 
-This exercises the compiled page and actual Wasm with a simulated DOM and
-camera, and checks for unexpected fetches. It also fails if another page
-loads the verifier or loses its link. A mismatch, an unreadable file and
-a code still waiting for its file must stay three distinct results. Still test camera permission
-and autofocus on a real device before publishing.
-
-KPDF1 compares the complete PDF including the canonical QR stream. The
-browser reads at most 128 MiB for this check. A code supplied separately
-always takes priority. PDFs without a receipt establish internal consistency only. To cover this flow, set VERIFY_SAMPLE_PDF to a synthetic exported
-PDF before running the regression.
-
-The Astro build also writes verify/kassiber-verify.html. This download
-embeds the page module and Wasm with a restrictive offline CSP. The dev
-server serves the most recent build for that download.
+It drives the online page and the offline copy in a real Chromium. Name more
+files to check in `VERIFY_REPORTS`, separated by colons, and a folder for
+pictures in `VERIFY_SHOTS`.

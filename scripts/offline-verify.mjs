@@ -2,6 +2,7 @@
 // Refuse to ship a broken download if Vite changes the generated asset layout.
 import { readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { gzipSync } from "node:zlib";
 
 const route = "verify/kassiber-verify.html";
 
@@ -18,21 +19,23 @@ async function bundle({dir}) {
   const styles = await assets(/<link\b(?=[^>]*\srel="stylesheet")[^>]*\shref="\/(_astro\/[\w.-]+\.css)"/g);
   assert(styles.length && styles.some(style => style.includes(".verify")), "Missing verifier styles");
   const css = styles.join("\n").replace(/@font-face\{[^}]+\}/g, "");
-  const wasmPath = script.match(/\/(_astro\/kassiber_verify_bg\.[\w-]+\.wasm)/)?.[1];
+  const wasmPath = script.match(/\/(_astro\/kassiber-proof\.[\w-]+\.wasm)/)?.[1];
   assert(wasmPath, "Missing verifier Wasm");
-  const wasm = await readFile(new URL(wasmPath, dir), "base64");
+  const wasm = gzipSync(await readFile(new URL(wasmPath, dir)), {level: 9}).toString("base64");
   assert(!script.includes("</script>"));
   const article = page.match(/<article\b.*?<\/article>/s)[0]
     .replace(/<a class="offline"[^>]*>.*?<\/a>/s, "")
-    .replace("Checks run on your device. Download a copy to use offline.", "This offline copy runs on your device.")
-    .replace("The host can see the page visit.", "This offline copy runs directly from a local file.")
-    .replace("Once this page is loaded, you can disconnect. For later use, download the offline copy and open it in your browser.", "This copy works offline.");
-  assert(!article.includes("src=") && !article.includes(route));
+    .replace("You can go offline once it has loaded, or keep a copy that never needs the internet.", "This copy never needs the internet.");
+  const sample = article.match(/href="\/(_astro\/example\.[\w-]+\.pdf)"/);
+  assert(sample, "Missing example");
+  const example = await readFile(new URL(sample[1], dir), "base64");
+  const body = article.replace(sample[0], `href="data:application/pdf;base64,${example}"`);
+  assert(!body.includes("src=") && !body.includes(route));
   await writeFile(new URL(route, dir), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Verify offline · Kassiber</title><style>${css}</style></head>
-<body>${article}<script type="application/octet-stream" id="offline-wasm">${wasm}</script><script type="module">${script}</script></body></html>`);
+<body>${body}<script type="application/octet-stream" id="offline-wasm">${wasm}</script><script type="module">${script}</script></body></html>`);
 }
 
 export default {
