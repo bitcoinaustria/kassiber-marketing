@@ -2,7 +2,7 @@
 
 export interface Claims {
   version: number;
-  claim: { kind: "report" | "funds"; code: string; deposit?: string; vout?: number; chain?: { network: string } };
+  claim: { kind: "report" | "funds"; code: string; year?: number; deposit?: string; vout?: number; chain?: { network: string } };
   result: Record<string, any>;
   /** The key that approved the program, if anyone has signed it. */
   signed_by: string | null;
@@ -45,9 +45,15 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
   const list: Fact[] = [signed_by
     ? { ok: true, title: "Program approved by Kassiber", lines: [] }
     : { ok: false, title: "Program not approved", lines: ["A development build that nobody signed"] }];
-  if (claim.kind === "report") {
-    const years: Record<string, string>[] = result.years;
-    const line = (name: string, rows: Record<string, string>[]) =>
+  if (claim.kind === "report" && claim.year) {
+    const form: Record<string, string> = result.years[0].form;
+    // The field for old speculative sales is empty for nearly everyone.
+    const fields = Object.entries(form).filter(([code, amount]) => code !== "801" || sum([amount]) !== "0.00");
+    list.push({ ok: true, title: "This tax form is calculated correctly", lines: ["Compare it with the report:"],
+      table: [[`E 1kv ${claim.year}`, "EUR"], ...fields.map(([code, amount]) => [`KZ ${code}`, sum([amount])])] });
+  } else if (claim.kind === "report") {
+    const years: Record<string, any>[] = result.years;
+    const line = (name: string, rows: Record<string, any>[]) =>
       [name, ...["proceeds", "cost_basis", "gain_loss"].map(key => sum(rows.map(row => row[key])))];
     const table = years.map(year => line(String(year.year), [year]));
     if (years.length > 1) table.push(line("Total", years));
@@ -55,6 +61,13 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
       table: [["", "Proceeds", "Cost basis", "Gain or loss"], ...table] });
     const fees = years.flatMap(year => year.fees ?? []);
     if (fees.length) list.push({ ok: false, title: "Not included: gain from paid network fees", lines: [sum(fees)] });
+    // Germany's form stands in its full report.
+    const forms = years.filter(year => year.form);
+    const services = forms.some(({ form }) => sum([form.services]) !== "0.00");
+    const columns = ["proceeds", "cost_basis", "expenses", "gain_loss", ...(services ? ["services"] : [])];
+    if (forms.length) list.push({ ok: true, title: "Anlage SO is calculated correctly", lines: [],
+      table: [["", "Proceeds", "Cost", "Expenses", "Gain or loss", ...(services ? ["Services"] : [])],
+        ...forms.map(({ year, form }) => [String(year), ...columns.map(key => sum([form[key]]))])] });
   }
   if (claim.kind === "funds") {
     list.push({ ok: true, title: "In the blockchain", lines: [

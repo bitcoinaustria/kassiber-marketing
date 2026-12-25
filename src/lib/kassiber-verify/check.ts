@@ -69,6 +69,7 @@ function row({ ok, title, lines, table }: Fact) {
     const grid = document.createElement("table");
     table.forEach((cells, index) => {
       const line = grid.insertRow();
+      if (cells[0] === "Total") line.className = "total";
       for (const [column, cell] of cells.entries()) {
         const box = document.createElement(index && column ? "td" : "th");
         box.textContent = cell;
