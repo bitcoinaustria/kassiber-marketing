@@ -73,7 +73,8 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
   return list;
 }
 
-export const basis = {
-  report: "Kassiber’s tax engine calculated them from the sender’s entries.",
-  funds: "Confirmed Bitcoin transactions lead to this deposit.",
-};
+/** What the result rests on, in one sentence. */
+export const basis = ({ claim, result }: Claims) =>
+  claim.kind === "report" ? "Kassiber’s tax engine calculated them from the sender’s entries."
+  : result.stated ? "These Bitcoin transactions are confirmed. The sender states some of the links."
+  : "Confirmed Bitcoin transactions lead to this deposit.";

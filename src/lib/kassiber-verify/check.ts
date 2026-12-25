@@ -99,7 +99,7 @@ async function proven(claims: Claims, scanned: boolean, current: () => boolean) 
   const list = facts(claims);
   if (scanned) list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
-  result(true, "Zero-knowledge proof verified", list, basis[claim.kind],
+  result(true, "Zero-knowledge proof verified", list, basis(claims),
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 
