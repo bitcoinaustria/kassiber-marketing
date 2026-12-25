@@ -5,6 +5,8 @@ import * as stage from "./stage";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = byId("tool"), drop = byId("drop"), directory = byId<HTMLInputElement>("directory");
+// The page's own words: a phone chooses a file, everything else can drop one.
+const invitation = Array.from(byId("prompt").childNodes);
 const canPickFolder = "webkitdirectory" in directory;
 if (canPickFolder) directory.webkitdirectory = true;
 
@@ -34,13 +36,21 @@ function state(name: string) {
   byId("scan").hidden = name !== "start";
   byId("choose").hidden = name === "file" && folder;
   byId("folder").hidden = !(name === "file" && folder && canPickFolder);
-  byId("prompt").textContent = name === "file"
-    ? (waiting ? "The proof holds. Now choose its " : "Code read. Now choose the ") + (folder ? "folder" : "file")
-    : name === "done" ? "Verify another report" : "Drop your report here";
+  byId("prompt").replaceChildren(...name === "file"
+    ? [(waiting ? "The proof holds. Now choose its " : "Code read. Now choose the ") + (folder ? "folder" : "file")]
+    : name === "done" ? ["Verify another report"] : invitation);
+  delete byId("hint").dataset.wrong;
   byId("hint").textContent = name !== "file"
     ? "A PDF, or the QR image saved beside another file."
     : folder && !canPickFolder ? "This browser cannot open folders. Use one on a computer."
     : "It stays on this device.";
+}
+
+/** Back to the start by a button that then disappears: keep the focus here. */
+function again() {
+  reset();
+  byId("choose").focus({ preventScroll: true });
+  scrollTo(0, 0);
 }
 
 function reset() {
@@ -91,6 +101,7 @@ function result(good: boolean, title: string, list: Fact[], note = "", details =
   byId("details").hidden = !details;
   byId("raw").textContent = details;
   state("done");
+  byId("verdict").focus();
 }
 
 /** The light breaks out first, then the answer appears. */
@@ -166,7 +177,10 @@ function framed(files: File[]): (Uint8Array | Blob)[] {
 }
 
 const checking = "Verifying on your device. This takes a few seconds.";
-const wrong = (message: string) => { byId("hint").textContent = message; };
+const wrong = (message: string) => {
+  byId("hint").dataset.wrong = "";
+  byId("hint").textContent = message;
+};
 
 /** Compares with the code read before, then checks the proof, if any. */
 function compare(files: File[]) {
@@ -257,7 +271,7 @@ drop.ondrop = event => {
 // Loaded now, so the host cannot tell from it when a check has ended.
 void document.fonts?.load("12px 'JetBrains Mono'");
 ready.then(() => {
-  byId("clear").onclick = byId("close").onclick = byId("cancel").onclick = reset;
+  byId("clear").onclick = byId("close").onclick = byId("cancel").onclick = again;
   byId("choose").onclick = () => byId("file").click();
   byId("folder").onclick = () => directory.click();
   for (const input of [byId<HTMLInputElement>("file"), directory]) {

@@ -126,6 +126,7 @@ try {
     assert.match(seen.text, /In the blockchain\s+6 transactions, since 2009\s+Deposit 10 BTC/);
     assert.equal(seen.title, "Zero-knowledge proof verified");
     assert.match(seen.text, /Compare it with the deposit in the report/);
+    assert.equal(await page("document.activeElement.id"), "verdict");
     await shot(mode + "proven");
     // One changed byte in the page, in the proof or in the code is enough.
     for (const place of [2000, at + 40_000]) {
