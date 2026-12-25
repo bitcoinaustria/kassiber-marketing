@@ -2,7 +2,9 @@
 
 export interface Claims {
   version: number;
-  claim: { kind: "report" | "funds"; code: string; year?: number; deposit?: string; vout?: number; chain?: { network: string } };
+  claim: { kind: "report" | "funds"; code: string; year?: number; deposit?: string; vout?: number; chain?: { network: string };
+    /** Its wallets signed on this day, and held every coin before that one. */
+    signed?: { on: string; before?: string } };
   result: Record<string, any>;
   /** The key that approved the program, if anyone has signed it. */
   signed_by: string | null;
@@ -38,6 +40,9 @@ const bitcoin = (sats: number) => {
   const text = String(sats).padStart(9, "0");
   return (text.slice(0, -8) + "." + text.slice(-8)).replace(/\.?0+$/, "") + " BTC";
 };
+// The checker has made sure that this is a date.
+const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 // A transaction ID in the order explorers and wallets write it.
 const shown = (hash: string) => (hash.match(/../g) ?? []).reverse().join("");
 
@@ -75,6 +80,13 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
       ...(result.origins > 1 ? [`Starting points: ${result.origins}`] : []),
       `Deposit ${bitcoin(result.sats)}`, shown(claim.deposit ?? ""),
       "Compare it with the deposit in the report."] });
+    if (claim.signed) {
+      // The page builds this text itself: a sender's own words could claim anything.
+      const { on, before } = claim.signed;
+      list.push({ ok: true, title: "In own wallets", lines: [
+        ...(before ? [`All coins were there before ${day(before)}`] : []),
+        `Signed: Kassiber Proof ${on}, deposit ${shown(claim.deposit ?? "").slice(0, 12)}`] });
+    }
     const gaps = [];
     if (result.stated) gaps.push(`Links stated by the holder: ${result.stated}`);
     if (result.open) gaps.push(`Untraced inputs: ${result.open}`);
