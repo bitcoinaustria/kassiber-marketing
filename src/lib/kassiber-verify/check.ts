@@ -1,5 +1,5 @@
 import { ready, run, stop } from "./program";
-import { facts, limits, type Claims, type Fact } from "./result";
+import { facts, basis, type Claims, type Fact } from "./result";
 import { readFrame, startCamera } from "./scan";
 import * as stage from "./stage";
 
@@ -99,7 +99,7 @@ async function proven(claims: Claims, scanned: boolean, current: () => boolean) 
   const list = facts(claims);
   if (scanned) list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
-  result(true, "Zero-knowledge proof verified", list, limits[claim.kind],
+  result(true, "Zero-knowledge proof verified", list, basis[claim.kind],
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 

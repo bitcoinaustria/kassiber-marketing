@@ -73,7 +73,7 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
   return list;
 }
 
-export const limits = {
-  report: "Covers only these totals, not whether the entries are true.",
-  funds: "Covers only the blockchain path, not who owned the coins.",
+export const basis = {
+  report: "Kassiber’s tax engine calculated them from the sender’s entries.",
+  funds: "Confirmed Bitcoin transactions lead to this deposit.",
 };
