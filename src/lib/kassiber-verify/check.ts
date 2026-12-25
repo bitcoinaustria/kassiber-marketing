@@ -36,7 +36,7 @@ function state(name: string) {
   byId("folder").hidden = !(name === "file" && folder && canPickFolder);
   byId("prompt").textContent = name === "file"
     ? (waiting ? "The proof holds. Now choose its " : "Code read. Now choose the ") + (folder ? "folder" : "file")
-    : name === "done" ? "Check another report" : "Drop your report here";
+    : name === "done" ? "Verify another report" : "Drop your report here";
   byId("hint").textContent = name !== "file"
     ? "A PDF, or the QR image saved beside another file."
     : folder && !canPickFolder ? "This browser cannot open folders. Use one on a computer."
@@ -99,7 +99,7 @@ async function proven(claims: Claims, scanned: boolean, current: () => boolean) 
   const list = facts(claims);
   if (scanned) list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
-  result(true, "The proof is valid", list, limits[claim.kind],
+  result(true, "Zero-knowledge proof verified", list, limits[claim.kind],
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 
@@ -164,7 +164,7 @@ function framed(files: File[]): (Uint8Array | Blob)[] {
   });
 }
 
-const checking = "Checking. This takes a few seconds.";
+const checking = "Verifying on your device. This takes a few seconds.";
 const wrong = (message: string) => { byId("hint").textContent = message; };
 
 /** Compares with the code read before, then checks the proof, if any. */

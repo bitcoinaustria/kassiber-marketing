@@ -124,7 +124,7 @@ try {
     let seen = await answer();
     assert.equal(seen.good, "true");
     assert.match(seen.text, /In the blockchain\s+6 transactions, since 2009\s+Deposit 10 BTC/);
-    assert.equal(seen.title, "The proof is valid");
+    assert.equal(seen.title, "Zero-knowledge proof verified");
     assert.match(seen.text, /Compare it with the deposit in the report/);
     await shot(mode + "proven");
     // One changed byte in the page, in the proof or in the code is enough.
