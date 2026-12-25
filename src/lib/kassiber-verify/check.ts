@@ -98,17 +98,16 @@ async function proven(claims: Claims, scanned: boolean, current: () => boolean) 
   if (!current()) return;
   const list = facts(claims);
   if (scanned) list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
-  const { claim, release } = claims;
-  const genuine = release && list.every(fact => fact.ok || fact.title === "Not in the blockchain");
-  result(true, genuine ? "Genuine Kassiber report" : "The proof holds", list, limits[claim.kind],
-    `Version ${claims.version}` + (release ? `\nCommit ${release.commit}\nKey ${release.key}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
+  const { claim, signed_by } = claims;
+  result(true, "The proof is valid", list, limits[claim.kind],
+    `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 
 function matched(scanned: boolean, about?: Labels) {
   stage.run(false);
   const said = about && [about.kind.replaceAll("-", " "), about.country.length === 2 ? about.country.toUpperCase() : "", about.version && `version ${about.version}`].filter(Boolean).join(" · ");
   result(true, scanned ? "The file matches the code" : "The file is intact", [
-    { ok: true, title: "Unchanged", lines: said ? [`The code says: ${said}`] : [] },
+    { ok: true, title: "The code fits the file", lines: said ? [`The code says: ${said}`] : [] },
     { ok: false, title: "No Kassiber Proof", lines: ["Nobody can tell from this file who made it or whether its figures are right."] },
   ], scanned ? "" : "The code is inside the file. Someone who changes the file can replace the code too.");
 }
@@ -119,6 +118,7 @@ function failed(reason: string) {
     /was changed/.test(reason) ? ["This file was changed", "It is not the file Kassiber made. Ask for the original."] :
     /does not match/.test(reason) ? ["The file does not match", "It is another file, or it was changed. In a folder every file counts."] :
     /newer than this/.test(reason) ? ["This page is too old for this proof", "Reload kassiber.app/verify and try again."] :
+    /another file/.test(reason) ? ["This proof is not part of this file", "Choose the original PDF. A proof on its own says nothing about a report."] :
     /no code/.test(reason) ? ["No Kassiber code in this PDF", "Choose the original PDF, or the QR image saved beside it."] :
     /another code/.test(reason) ? ["Proof and QR code do not belong together", "Ask for the original image."] :
     /not valid|unknown|invalid|damaged/.test(reason) ? ["This is not a valid proof", "Ask for the original file."] :
@@ -135,11 +135,20 @@ async function attempt(text: string, work: (current: () => boolean) => Promise<v
   catch (error) { if (mine === turn) failed(error instanceof Error ? error.message : ""); }
 }
 
-const verify = async (file: Blob) => JSON.parse(await run(["verify"], [file]));
+/** Checks a PDF. A proof counts only inside the file it was made for. */
+async function verify(file: Blob) {
+  const claims = JSON.parse(await run(["verify"], [file]));
+  if (claims.claim && claims.file !== true) throw new Error("another file");
+  return claims;
+}
 
-async function load(text: string) {
-  labels = JSON.parse(await run(["labels", text], []));
+/** Remembers a scanned code, unless something newer started meanwhile. */
+async function load(text: string, current: () => boolean) {
+  const about = JSON.parse(await run(["labels", text], []));
+  if (!current()) return false;
+  labels = about;
   code = text;
+  return true;
 }
 
 /** Each file goes in after its path and its size. */
@@ -183,10 +192,10 @@ function openImage(file: File, rest: File[]) {
     const image = await createImageBitmap(file);
     let text: string;
     try { text = await readFrame(image); } finally { image.close(); }
-    await load(text);
+    if (!current() || !await load(text, current)) return;
     byId("doing").textContent = checking;
     // Only the original PNG can carry a proof.
-    const claims: Claims | undefined = isPng(file) ? await verify(file).catch(error => {
+    const claims: Claims | undefined = isPng(file) ? await run(["verify"], [file]).then(JSON.parse, error => {
       if (!/no proof/.test(error.message)) throw error;
     }) : undefined;
     if (claims && claims.claim.code !== text) throw new Error("another code");
@@ -198,19 +207,20 @@ function openImage(file: File, rest: File[]) {
 }
 function take(files: File[]) {
   if (!files.length || !["start", "file", "done"].includes(tool.dataset.state ?? "")) return;
+  // The last answer goes before anything is said about the next file.
+  if (tool.dataset.state === "done") reset();
   const images = files.filter(isImage), rest = files.filter(file => !isImage(file));
   if (images.length === 1 && !labels?.folder) return void openImage(images[0], rest);
   if (code) return void compare(files);
   if (images.length || files.length > 1) return wrong("Drop one report, or its QR image together with the file.");
-  if (isPdf(files[0]) || /\.(kproof|proof)$/i.test(files[0].name)) return void openPdf(files[0]);
+  if (isPdf(files[0])) return void openPdf(files[0]);
   wrong("Choose the QR image saved beside this file first.");
 }
 
 function openCode(text: string) {
   reset();
   return attempt("Reading the code.", async current => {
-    await load(text);
-    if (current()) state("file");
+    if (await load(text, current)) state("file");
   }).then(() => {
     if (tool.dataset.state === "done") result(false, "This is not a Kassiber code", [], "Scan the QR code on the report.");
   });

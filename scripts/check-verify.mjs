@@ -25,12 +25,17 @@ assert(!/<(script|img|iframe|video|source)\b[^>]*\ssrc="(https?:)?\/\//.test(rea
 const folder = mkdtempSync(join(tmpdir(), "verify-"));
 const save = (name, bytes) => { writeFileSync(join(folder, name), bytes); return join(folder, name); };
 const types = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", pdf: "application/pdf" };
+const headers = Object.fromEntries(readFileSync("dist/_headers", "utf8").split("\n").slice(1).filter(Boolean)
+  .map(line => line.trim().split(/: (.*)/s).slice(0, 2)));
+assert.match(headers["Content-Security-Policy"], /^default-src 'none';/);
 const requests = [];
 const server = createServer((request, response) => {
   requests.push(request.url);
   const path = "dist" + request.url.replace(/\/$/, "/index.html");
   if (!existsSync(path)) return response.writeHead(404).end();
-  response.writeHead(200, { "Content-Type": types[path.split(".").pop()] ?? "application/octet-stream" }).end(readFileSync(path));
+  // The host sends these with every part of the page.
+  const policy = request.url.startsWith("/verify/") ? headers : {};
+  response.writeHead(200, { ...policy, "Content-Type": types[path.split(".").pop()] ?? "application/octet-stream" }).end(readFileSync(path));
 });
 await new Promise(done => server.listen(0, "127.0.0.1", done));
 const site = `http://127.0.0.1:${server.address().port}`;
@@ -103,6 +108,8 @@ try {
   const bytes = readFileSync(example);
   const code = bytes.toString("latin1").match(/%KassiberPDF1 (KPDF1\.[^\n]+)/)[1];
   const at = bytes.indexOf("%KassiberProof1");
+  const proof = Buffer.from(bytes.toString("latin1").match(/%KassiberProof1\n((?:%[A-Za-z0-9+/=]+\n)+)/)[1].replace(/[%\n]/g, ""), "base64");
+  assert(proof.toString("latin1").startsWith("KASSIBER PROOF 1\n"));
   const edited = place => { const copy = Buffer.from(bytes); copy[place] ^= 1; return copy; };
 
   let mode = "online-";
@@ -116,8 +123,9 @@ try {
     await shot(mode + "busy");
     let seen = await answer();
     assert.equal(seen.good, "true");
-    assert.match(seen.text, /In the blockchain\s+6 linked transactions, since 2009\s+Deposit 10 BTC/);
-    assert.equal(seen.title === "Genuine Kassiber report", !/Not signed/.test(seen.text));
+    assert.match(seen.text, /In the blockchain\s+6 transactions, since 2009\s+Deposit 10 BTC/);
+    assert.equal(seen.title, "The proof is valid");
+    assert.match(seen.text, /Compare it with the deposit in the report/);
     await shot(mode + "proven");
     // One changed byte in the page, in the proof or in the code is enough.
     for (const place of [2000, at + 40_000]) {
@@ -125,7 +133,26 @@ try {
       assert.equal(seen.good, "false", seen.title);
     }
     await shot(mode + "changed");
-    seen = await check(save("other.pdf", "%PDF-1.7\nstartxref\n0\n%%EOF"));
+    // The proof of one report says nothing about another file, in whatever
+    // place it was put.
+    const fake = Buffer.from("%PDF-1.7\nstartxref\n0\n%%EOF");
+    for (const other of [proof, Buffer.concat([proof, fake]), Buffer.concat([fake, Buffer.from("\n"), proof])]) {
+      seen = await check(save("borrowed.pdf", other));
+      assert.equal(seen.good, "false", seen.title);
+    }
+    // The last good answer is gone as soon as another file is refused.
+    await check(example);
+    await pick(save("table.csv", "a,b"));
+    await shown("start");
+    // A check that was stopped leaves nothing behind for the next file.
+    await page(`new Promise(done => {
+      addEventListener("hashchange", () => { document.getElementById("cancel").click(); done(); }, { once: true });
+      location.hash = ${JSON.stringify("#" + code)};
+    })`);
+    await wait(300);
+    assert.equal(await page("document.getElementById('tool').dataset.state"), "start");
+    assert.equal((await check(example)).good, "true");
+    seen = await check(save("other.pdf", fake));
     assert.equal(seen.title, "No Kassiber code in this PDF");
     // A scanned code belongs to one file.
     await page(`location.hash = ${JSON.stringify("#" + code)}`);

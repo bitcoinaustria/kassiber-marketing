@@ -3,10 +3,10 @@
 import example from "../lib/kassiber-verify/example.pdf?url";
 import Layout from "../layouts/Layout.astro";
 ---
-<Layout title="Verify · Kassiber" description="Check a Kassiber report in your browser: is it genuine, are its figures right, was it changed? Nothing is uploaded.">
+<Layout title="Verify · Kassiber" description="Check a Kassiber report in your browser: are its totals calculated correctly, and is this the file they were proven for? Nothing is uploaded.">
   <article class="verify">
     <header>
-      <h1 class="display">Is this report genuine?</h1>
+      <h1 class="display">Does this report add up?</h1>
       <p>Drop it here and find out. Nothing is uploaded.</p>
     </header>
 
@@ -55,20 +55,20 @@ import Layout from "../layouts/Layout.astro";
 
     <section class="explanation">
       <h2 class="display">Proof, not promises.</h2>
-      <p>A Kassiber Proof is mathematics. It shows that a report is right without showing the wallets behind it.</p>
+      <p>A Kassiber Proof is mathematics. It shows that totals are calculated correctly, or where coins came from, without the data behind it.</p>
       <div class="surface faq">
       <details>
         <summary>What does it prove?</summary>
-        <p><b>Tax report.</b> Kassiber’s own tax engine calculated these totals from the recorded transactions.</p>
-        <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The other transactions, addresses and amounts stay hidden. Links the blockchain does not show are counted separately.</p>
+        <p><b>Tax report.</b> Kassiber’s own tax engine calculated these totals from the sender’s entries.</p>
+        <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The proof contains no other transaction, address or amount. Links the blockchain does not show are counted separately.</p>
       </details>
       <details>
         <summary>What can no proof show?</summary>
-        <p>Whether a wallet is missing, what someone paid in cash, or whether a document tells the truth. It also doesn’t name the person who made the report.</p>
+        <p>Whether the entries are true and complete, who owned the coins, or whether a document tells the truth. It doesn’t name the person who made the report, and it doesn’t cover the report’s other figures and texts.</p>
       </details>
       <details>
         <summary>Where is the proof?</summary>
-        <p>Inside the PDF. For a spreadsheet or a ZIP it is in the QR image saved beside it: choose that image first, then the file. A photo of a QR code can only show that a file is unchanged.</p>
+        <p>Inside the PDF. For a spreadsheet or a ZIP it is in the QR image saved beside it: choose that image first, then the file. A photo of a QR code can only show that a file fits its code.</p>
       </details>
       <details>
         <summary>How does it work?</summary>

@@ -2,9 +2,12 @@
 
 export interface Claims {
   version: number;
-  claim: { kind: "report" | "funds" | "owned"; code?: string; year?: number | null; deposit?: string; vout?: number; message?: string; chain?: { network: string } };
+  claim: { kind: "report" | "funds"; code: string; deposit?: string; vout?: number; chain?: { network: string } };
   result: Record<string, any>;
-  release: { version: string; commit: string; key: string } | null;
+  /** The key that approved the program, if anyone has signed it. */
+  signed_by: string | null;
+  /** The proof was found inside the very file it was made for. */
+  file: boolean;
 }
 export interface Fact { ok: boolean; title: string; lines: string[]; table?: string[][] }
 
@@ -37,45 +40,41 @@ const bitcoin = (sats: number) => {
 };
 // A transaction ID in the order explorers and wallets write it.
 const shown = (hash: string) => (hash.match(/../g) ?? []).reverse().join("");
-const links = (count: number) => `${count} linked transactions`;
 
-export function facts({ claim, result, release }: Claims): Fact[] {
-  const list: Fact[] = [release
-    ? { ok: true, title: "Signed Kassiber", lines: [`Version ${release.version} calculated this`] }
-    : { ok: false, title: "Not signed", lines: ["A development build, not one of our releases"] }];
+export function facts({ claim, result, signed_by }: Claims): Fact[] {
+  const list: Fact[] = [signed_by
+    ? { ok: true, title: "Program approved by Kassiber", lines: [] }
+    : { ok: false, title: "Program not approved", lines: ["A development build that nobody signed"] }];
   if (claim.kind === "report") {
-    const rows: Record<string, string>[] = result.summary;
-    const years = [...new Set(rows.map(row => row.year))].sort();
+    const years: Record<string, string>[] = result.years;
     const line = (name: string, rows: Record<string, string>[]) =>
       [name, ...["proceeds", "cost_basis", "gain_loss"].map(key => sum(rows.map(row => row[key])))];
-    const table = years.map(year => line(String(year), rows.filter(row => row.year === year)));
-    if (years.length > 1) table.push(line("Total", rows));
-    list.push({ ok: true, title: "The figures are right", lines: ["Compare them with your report:"],
+    const table = years.map(year => line(String(year.year), [year]));
+    if (years.length > 1) table.push(line("Total", years));
+    list.push({ ok: true, title: "These totals are calculated correctly", lines: ["Compare them with the report:"],
       table: [["", "Proceeds", "Cost basis", "Gain or loss"], ...table] });
+    const fees = years.flatMap(year => year.fees ?? []);
+    if (fees.length) list.push({ ok: false, title: "Not included: gain from paid network fees", lines: [sum(fees)] });
   }
   if (claim.kind === "funds") {
     list.push({ ok: true, title: "In the blockchain", lines: [
-      links(result.transactions) + (result.since ? `, since ${result.since}` : ""),
-      `Deposit ${bitcoin(result.sats)}`, shown(claim.deposit ?? "")] });
+      `${result.transactions} transactions` + (result.since ? `, since ${result.since}` : ""),
+      ...(result.origins > 1 ? [`Starting points: ${result.origins}`] : []),
+      `Deposit ${bitcoin(result.sats)}`, shown(claim.deposit ?? ""),
+      "Compare it with the deposit in the report."] });
     const gaps = [];
     if (result.stated) gaps.push(`Links stated by the holder: ${result.stated}`);
     if (result.open) gaps.push(`Unexplained inputs: ${result.open}`);
     if (gaps.length) list.push({ ok: false, title: "Not in the blockchain", lines: gaps });
   }
-  if (claim.kind === "owned") {
-    list.push({ ok: true, title: "The holder has the keys", lines: [bitcoin(result.sats), claim.message ?? ""] });
-  }
   if (claim.chain && claim.chain.network !== "mainnet") {
     list.push({ ok: false, title: "Test network, not real bitcoin", lines: [] });
   }
-  if (claim.kind !== "owned") {
-    list.push({ ok: true, title: "Unchanged", lines: ["Nothing was edited since the export"] });
-  }
+  list.push({ ok: true, title: "Made for exactly this file", lines: ["Its other figures and texts are not proven."] });
   return list;
 }
 
 export const limits = {
-  report: "Not checkable: whether a wallet is missing.",
-  funds: "Not checkable: statements about people and documents.",
-  owned: "Not checkable: whether the coins are still there.",
+  report: "Not checkable: whether the entries are true and complete.",
+  funds: "Not checkable: who owned the coins, and what documents say.",
 };

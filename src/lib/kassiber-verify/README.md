@@ -8,7 +8,8 @@ the proof. Old reports must stay checkable.
 What a proof shows, and what it cannot, is described in
 [the Kassiber repository](https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md).
 Keep the page's words within that. In particular: a proof never shows who made
-a report or that its data is complete.
+a report, that its entries are true or complete, or that its other figures and
+texts are right. So the page never calls a report genuine or unchanged.
 
 ## Files
 
@@ -37,11 +38,16 @@ a report or that its data is complete.
 - Never open a link found in a QR code.
 - The camera starts on a click and stops with a result, after a minute, or when
   the tab is hidden.
+- A proof counts only inside the PDF it was made for (`file` in the module's
+  answer), or for the file that fits the scanned code of its QR image.
+- A new file, a new code and Cancel each end what came before. Compare `turn`
+  before storing anything.
 - The words for a changed file, a file that cannot be read and a proof that is
   too new must stay different.
 
 `scripts/offline-verify.mjs` writes `verify/kassiber-verify.html` during the
 build: the same page as one file, with a policy that forbids all connections.
+It also writes `_headers`, the policy the host sends with the online page.
 
 ## Test
 
@@ -49,6 +55,7 @@ After `pnpm run build`, from the site root:
 
     node scripts/check-verify.mjs
 
-It drives the online page and the offline copy in a real Chromium. Name more
+It drives the online page and the offline copy in a real Chromium. The
+workflow `verify.yml` does the same on every pull request. Name more
 files to check in `VERIFY_REPORTS`, separated by colons, and a folder for
 pictures in `VERIFY_SHOTS`.

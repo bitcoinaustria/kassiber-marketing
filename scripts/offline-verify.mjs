@@ -2,6 +2,7 @@
 // Refuse to ship a broken download if Vite changes the generated asset layout.
 import { readFile, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
 const route = "verify/kassiber-verify.html";
@@ -38,10 +39,26 @@ async function bundle({dir}) {
 <body>${body}<script type="application/octet-stream" id="offline-wasm">${wasm}</script><script type="module">${script}</script></body></html>`);
 }
 
+/** What the page may do on the web: load its own parts and nothing else. The
+ * small scripts of the layout are named by their hash. */
+async function policy({dir}) {
+  const page = await readFile(new URL("verify/index.html", dir), "utf8");
+  const inline = [...page.matchAll(/<script\b(?![^>]*\ssrc=)[^>]*>(.*?)<\/script>/gs)].map(([, code]) =>
+    `'sha256-${createHash("sha256").update(code).digest("base64")}'`);
+  const rules = [
+    "default-src 'none'", `script-src 'self' 'wasm-unsafe-eval' ${inline.join(" ")}`.trim(),
+    "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self' data:",
+    "media-src 'self' blob:", "worker-src blob: data:", "connect-src 'self'",
+    "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
+  ];
+  await writeFile(new URL("_headers", dir),
+    `/verify/*\n  Content-Security-Policy: ${rules.join("; ")}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n`);
+}
+
 export default {
   name: "offline-verify",
   hooks: {
-    "astro:build:done": bundle,
+    "astro:build:done": async options => { await bundle(options); await policy(options); },
     "astro:server:setup": ({server}) => {
       // Dev mode serves the last production bundle. Never inline HMR clients.
       server.middlewares.use("/" + route, async (_req, res) => {
