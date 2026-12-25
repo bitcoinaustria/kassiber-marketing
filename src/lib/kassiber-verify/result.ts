@@ -70,11 +70,10 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
   if (claim.chain && claim.chain.network !== "mainnet") {
     list.push({ ok: false, title: "Test network, not real bitcoin", lines: [] });
   }
-  list.push({ ok: true, title: "Made for exactly this file", lines: ["Its other figures and texts are not proven."] });
   return list;
 }
 
 export const limits = {
-  report: "Not checkable: whether the entries are true and complete.",
-  funds: "Not checkable: who owned the coins, and what documents say.",
+  report: "Covers only these totals, not whether the entries are true.",
+  funds: "Covers only the blockchain path, not who owned the coins.",
 };
