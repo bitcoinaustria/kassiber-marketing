@@ -49,7 +49,7 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
     const form: Record<string, string> = result.years[0].form;
     // The field for old speculative sales is empty for nearly everyone.
     const fields = Object.entries(form).filter(([code, amount]) => code !== "801" || sum([amount]) !== "0.00");
-    list.push({ ok: true, title: "This tax form is calculated correctly", lines: ["Compare it with the report:"],
+    list.push({ ok: true, title: "Calculation verified", lines: ["Compare these figures with the report:"],
       table: [[`E 1kv ${claim.year}`, "EUR"], ...fields.map(([code, amount]) => [`KZ ${code}`, sum([amount])])] });
   } else if (claim.kind === "report") {
     const years: Record<string, any>[] = result.years;
@@ -57,7 +57,7 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
       [name, ...["proceeds", "cost_basis", "gain_loss"].map(key => sum(rows.map(row => row[key])))];
     const table = years.map(year => line(String(year.year), [year]));
     if (years.length > 1) table.push(line("Total", years));
-    list.push({ ok: true, title: "These totals are calculated correctly", lines: ["Compare them with the report:"],
+    list.push({ ok: true, title: "Calculation verified", lines: ["Compare these figures with the report:"],
       table: [["", "Proceeds", "Cost basis", "Gain or loss"], ...table] });
     const fees = years.flatMap(year => year.fees ?? []);
     if (fees.length) list.push({ ok: false, title: "Not included: gain from paid network fees", lines: [sum(fees)] });
@@ -65,7 +65,7 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
     const forms = years.filter(year => year.form);
     const services = forms.some(({ form }) => sum([form.services]) !== "0.00");
     const columns = ["proceeds", "cost_basis", "expenses", "gain_loss", ...(services ? ["services"] : [])];
-    if (forms.length) list.push({ ok: true, title: "Anlage SO is calculated correctly", lines: [],
+    if (forms.length) list.push({ ok: true, title: "Anlage SO verified", lines: [],
       table: [["", "Proceeds", "Cost", "Expenses", "Gain or loss", ...(services ? ["Services"] : [])],
         ...forms.map(({ year, form }) => [String(year), ...columns.map(key => sum([form[key]]))])] });
   }
@@ -88,6 +88,6 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
 
 /** What the result rests on, in one sentence. */
 export const basis = ({ claim, result }: Claims) =>
-  claim.kind === "report" ? "Kassiber’s tax engine calculated them from the sender’s entries."
+  claim.kind === "report" ? "Kassiber’s tax engine calculated these figures from the sender’s entries."
   : result.stated ? "These Bitcoin transactions are confirmed. The sender states some of the links."
   : "Confirmed Bitcoin transactions lead to this deposit.";

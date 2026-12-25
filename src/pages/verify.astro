@@ -17,8 +17,8 @@ import Layout from "../layouts/Layout.astro";
 
       <div id="result" class="surface" hidden aria-live="polite">
         <h2 id="verdict"></h2>
-        <ul id="facts"></ul>
         <p id="note"></p>
+        <ul id="facts"></ul>
         <details id="details"><summary>Proof details</summary><pre id="raw"></pre></details>
       </div>
 
@@ -139,7 +139,7 @@ import Layout from "../layouts/Layout.astro";
   #facts :global(th) { color:var(--fg-dim); font-size:13px; }
   #facts :global(th:first-child) { text-align:left; padding-left:0; }
   #facts :global(tr.total td) { border-top:1px solid var(--border); }
-  #note { font-size:14px; color:var(--fg-dim); }
+  #note { font-size:16px; }
   #note:empty { display:none; }
   #details { margin-top:6px; }
   #details summary { padding:12px 0; font-size:14px; color:var(--fg-muted); }
