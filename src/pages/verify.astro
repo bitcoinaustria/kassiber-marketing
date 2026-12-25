@@ -1,0 +1,177 @@
+---
+// One page for every version of Kassiber Proof. The file says which one it is.
+import example from "../lib/kassiber-verify/example.pdf?url";
+import Layout from "../layouts/Layout.astro";
+---
+<Layout title="Zero-knowledge verification · Kassiber" description="Verify the zero-knowledge proof in a Kassiber report, right in your browser. The mathematics is checked, the data behind it stays private, and nothing is uploaded.">
+  <article class="verify">
+    <header>
+      <h1 class="display">Verify with zero&nbsp;knowledge.</h1>
+      <p>Check a Kassiber report on your own device: nothing is uploaded, and the proof reveals no underlying data.</p>
+    </header>
+
+    <div class="stage">
+    <canvas id="hole" aria-hidden="true"></canvas>
+    <section class="tool" id="tool" data-state="start" aria-label="Report check">
+      <noscript>Enable JavaScript and WebAssembly to check files on this page.</noscript>
+
+      <div id="result" class="surface" hidden aria-live="polite">
+        <h2 id="verdict"></h2>
+        <p id="note"></p>
+        <ul id="facts"></ul>
+        <details id="details"><summary>Proof details</summary><pre id="raw"></pre></details>
+      </div>
+
+      <div id="busy" hidden role="status">
+        <p id="doing"></p>
+        <button id="cancel" class="btn btn-ghost">Cancel</button>
+      </div>
+
+      <div id="camera" hidden>
+        <video id="feed" autoplay playsinline muted></video>
+        <button id="close" class="btn btn-ghost">Close camera</button>
+      </div>
+
+      <div id="drop">
+        <h2 id="prompt">Drop your report here</h2>
+        <p id="hint" role="status">A PDF, or the QR image saved beside another file.</p>
+        <div class="actions">
+          <button class="btn btn-primary" id="choose" disabled>Choose file</button>
+          <button class="btn btn-primary" id="folder" hidden>Choose folder</button>
+          <button class="btn btn-ghost" id="scan" disabled>Scan QR code</button>
+        </div>
+        <input hidden type="file" id="file"/>
+        <input hidden type="file" id="directory" multiple/>
+      </div>
+
+      <div class="foot">
+        <button id="example" disabled>Try an example</button>
+        <button id="clear" hidden>Start over</button>
+        <a class="offline" download="kassiber-verify.html" href="/verify/kassiber-verify.html">Keep an offline copy <span aria-hidden="true">↓</span></a>
+      </div>
+      <a id="sample" hidden href={example}>Example</a>
+    </section>
+    </div>
+
+    <section class="explanation">
+      <h2 class="display">A proof anyone can check.</h2>
+      <p>A zero-knowledge proof shows that the math holds without carrying the data behind it. The verifier is open source and runs on your device, so you never have to take Kassiber’s word for it.</p>
+      <div class="surface faq">
+      <details>
+        <summary>What does it prove?</summary>
+        <p><b>Tax report.</b> Kassiber’s own tax engine calculated these totals from the sender’s entries. For Austria’s E 1kv and Germany’s Anlage SO it proves the figures of the form itself.</p>
+        <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The proof contains no other transaction, address or amount. Links the blockchain does not show are counted separately.</p>
+      </details>
+      <details>
+        <summary>What can no proof show?</summary>
+        <p>Whether the entries are true and complete, who owned the coins, or whether a document tells the truth. It doesn’t name the person who made the report, and it doesn’t cover the report’s other figures and texts.</p>
+      </details>
+      <details>
+        <summary>Where is the proof?</summary>
+        <p>Inside the PDF. For a spreadsheet or a ZIP it is in the QR image saved beside it: choose that image first, then the file. A photo of a QR code can only show that a file fits its code.</p>
+      </details>
+      <details>
+        <summary>How does it work?</summary>
+        <p>The calculation runs in a virtual machine that proves every step without revealing its data. It needs no server. The proof names the program that ran, and our release key signs the programs we approve:</p>
+        <code>SHA256:UzYeHzOEIbanmYDAylIaGhI6dGFvhNOkszPXwUgzo9M</code>
+        <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> for this. It is new and has not been audited yet. <a href="https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md">Read the details</a>.</p>
+      </details>
+      <details>
+        <summary>Who sees my file?</summary>
+        <p>Nobody. This page checks it on your device and stores nothing. You can go offline once it has loaded, or keep a copy that never needs the internet.</p>
+      </details>
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<script>
+  import "../lib/kassiber-verify/check";
+</script>
+
+<style>
+  .verify { position:relative; margin:clamp(24px, 5vw, 64px) 0 48px; }
+  header, .tool, .explanation { width:min(100% - 36px, 760px); margin-inline:auto; }
+  header, .explanation { text-align:center; }
+  [hidden] { display:none !important; }
+  h1 { font-size:clamp(40px, 6.4vw, 76px); }
+  h2 { font-size:20px; letter-spacing:-.025em; font-weight:500; }
+  p { color:var(--fg-muted); line-height:1.6; margin-top:10px; }
+  header p { font-size:17px; margin:18px auto 0; text-wrap:balance; }
+
+  /* The report falls into the hole: the picture is the place to drop it. */
+  .stage { --cell:5px; position:relative; }
+  #hole { position:absolute; top:0; left:0; width:100%; height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
+  .tool { position:relative; display:flex; flex-direction:column; gap:20px; }
+  .foot, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+  .foot { justify-content:space-between; }
+  .foot button { color:var(--accent-soft); font-size:14px; padding:5px 0; }
+  .offline { display:inline-flex; gap:7px; margin-left:auto; color:var(--fg-muted); font-size:14px; }
+  .offline:hover, .foot button:hover { color:var(--fg); }
+  .actions { justify-content:center; margin-top:20px; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:calc(121 * var(--cell)); padding:0 16px 22px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
+  #drop.active { border-color:var(--accent); }
+  #prompt, #doing { font-size:clamp(22px, 3vw, 28px); line-height:1.2; color:var(--fg); margin:0; }
+  #hint { max-width:48ch; margin:8px auto 0; font-size:15px; }
+  #busy .btn { margin-top:20px; }
+  #camera { position:relative; text-align:center; padding:24px 16px; }
+  #feed { width:100%; max-height:52vh; display:block; margin:0 auto 16px; border-radius:var(--radius); background:#000; }
+
+  /* The answer takes the place of the question. */
+  .verify:has(.tool[data-state="done"]) header { display:none; }
+  .tool[data-state="done"] { padding-top:calc(76 * var(--cell)); max-width:680px; }
+  #result { padding:clamp(18px, 3.4vw, 30px); border-radius:var(--radius-lg); }
+
+  /* The verdict first, then one row for each thing the proof says. */
+  #verdict { font-size:clamp(26px, 4vw, 34px); line-height:1.15; letter-spacing:-.035em; text-wrap:balance; }
+  #result[data-ok="false"] #verdict { color:var(--warn); }
+  #facts { list-style:none; margin:22px 0 0; padding:0; }
+  #facts:empty { display:none; }
+  #facts :global(li) { position:relative; padding:14px 0 14px 40px; border-top:1px solid var(--border); }
+  #facts :global(li)::before { content:"✓" / ""; position:absolute; left:4px; top:13px; font-size:18px; color:var(--ok); }
+  #facts :global(li[data-ok="false"])::before { content:"!" / ""; left:8px; color:var(--warn); font-weight:600; }
+  #facts :global(strong) { font-weight:500; font-size:16px; }
+  #facts :global(p) { color:var(--fg-muted); margin-top:3px; font-size:15px; line-height:1.5; }
+  #facts :global(p.id) { font:12px/1.5 var(--font-mono); color:var(--fg-dim); overflow-wrap:anywhere; }
+  #facts :global(table) { width:100%; margin-top:8px; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; }
+  #facts :global(th), #facts :global(td) { padding:5px 0 5px 12px; text-align:right; font-weight:400; }
+  #facts :global(th) { color:var(--fg-dim); font-size:13px; }
+  #facts :global(th:first-child) { text-align:left; padding-left:0; }
+  #facts :global(tr.total td) { border-top:1px solid var(--border); }
+  #note { font-size:16px; }
+  #note:empty { display:none; }
+  #details { margin-top:6px; }
+  #details summary { padding:12px 0; font-size:14px; color:var(--fg-muted); }
+  #raw { margin:0; max-height:18rem; overflow:auto; font:12px/1.6 var(--font-mono); color:var(--fg-dim); white-space:pre-wrap; overflow-wrap:anywhere; }
+
+  /* With an answer on the page, the next file is a single row. */
+  .tool[data-state="done"] #drop { flex-flow:row wrap; min-height:0; gap:8px 20px; padding:14px 18px; text-align:left; border-color:var(--border-strong); background:rgb(10 10 10 / .82); }
+  .tool[data-state="done"] #hint { display:none; }
+  .tool[data-state="done"] #prompt { flex:1 1 12ch; font-size:16px; }
+  .tool[data-state="done"] .actions { margin:0; }
+
+  .explanation { margin-top:clamp(88px,11vw,150px); }
+  .explanation h2 { font-size:clamp(32px,4.2vw,52px); }
+  .explanation > p { max-width:48ch; margin:20px auto 32px; text-wrap:pretty; }
+  .faq { padding:4px clamp(16px,3vw,26px); text-align:left; }
+  .faq details + details { border-top:1px solid var(--border); }
+  summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:22px 2px; font-size:16px; font-weight:500; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:""; flex:none; width:11px; height:11px; background:linear-gradient(currentColor,currentColor) center / 11px 1.5px no-repeat, linear-gradient(currentColor,currentColor) center / 1.5px 11px no-repeat; color:var(--fg-dim); transition:transform .35s var(--ease-out); }
+  details[open] summary::after { transform:rotate(45deg); color:var(--accent); }
+  .faq p { margin:0 0 14px; max-width:64ch; font-size:15px; }
+  .faq b { color:var(--fg); font-weight:500; }
+  .faq a { color:var(--accent-soft); }
+  .faq code { display:block; margin-bottom:14px; font:13px var(--font-mono); overflow-wrap:anywhere; }
+  .faq details > :last-child:not(summary) { margin-bottom:22px; }
+  @media(max-width:520px) {
+    .stage { --cell:4px; }
+    #drop, #busy { min-height:calc(100 * var(--cell) + 210px); }
+    #drop .btn { flex:1 1 100%; }
+    .tool[data-state="done"] #drop .btn { flex:0 1 auto; }
+    header, .tool, .explanation { width:calc(100% - 24px); }
+    #facts :global(table) { font-size:13px; }
+    #facts :global(td), #facts :global(th) { padding-left:6px; }
+  }
+</style>

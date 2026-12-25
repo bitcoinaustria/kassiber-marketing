@@ -9,6 +9,7 @@ Kassiber is alpha desktop and CLI software backed by one Rust core and one `kass
 - [Homepage](https://kassiber.app/): what Kassiber does
 - [Screens](https://kassiber.app/screens): screenshots of the real desktop app on its demo book
 - [Download](https://kassiber.app/download): macOS, Windows, and Linux builds plus Homebrew commands
+- [Verify](https://kassiber.app/verify/) checks Kassiber Proofs locally in a browser or offline copy. A proof on a tax report shows that an approved Kassiber program calculated the totals; one on a source-of-funds report shows that confirmed transactions lead to the deposit. It cannot show who made the report, whether its entries are true or complete, or whether its other figures and texts are right. A QR match alone confirms that a file fits its code.
 - [Releases](https://github.com/bitcoinaustria/kassiber/releases): binaries and changelogs
 
 ## Source
