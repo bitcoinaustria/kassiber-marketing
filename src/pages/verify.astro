@@ -15,8 +15,8 @@ import Layout from "../layouts/Layout.astro";
     <section class="tool" id="tool" data-state="start" aria-label="Report check">
       <noscript>Enable JavaScript and WebAssembly to check files on this page.</noscript>
 
-      <div id="result" class="surface" hidden aria-live="polite">
-        <h2 id="verdict"></h2>
+      <div id="result" class="surface" hidden>
+        <h2 id="verdict" tabindex="-1"></h2>
         <p id="note"></p>
         <ul id="facts"></ul>
         <details id="details"><summary>Proof details</summary><pre id="raw"></pre></details>
@@ -33,7 +33,7 @@ import Layout from "../layouts/Layout.astro";
       </div>
 
       <div id="drop">
-        <h2 id="prompt">Drop your report here</h2>
+        <h2 id="prompt"><span class="mouse">Drop your report here</span><span class="touch">Choose your report</span></h2>
         <p id="hint" role="status">A PDF, or the QR image saved beside another file.</p>
         <div class="actions">
           <button class="btn btn-primary" id="choose" disabled>Choose file</button>
@@ -99,9 +99,11 @@ import Layout from "../layouts/Layout.astro";
   p { color:var(--fg-muted); line-height:1.6; margin-top:10px; }
   header p { font-size:17px; margin:18px auto 0; text-wrap:balance; }
 
-  /* The report falls into the hole: the picture is the place to drop it. */
+  /* The report falls into the hole: the picture is the place to drop it. It
+     shrinks in whole pixels until the buttons fit on the first screen. */
   .stage { --cell:5px; position:relative; }
-  #hole { position:absolute; top:0; left:0; width:100%; height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
+  /* No wider than stage.ts draws it, or a wide window stretches the cells. */
+  #hole { position:absolute; top:0; left:50%; translate:-50% 0; width:min(100%, 420 * var(--cell)); height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
   .tool { position:relative; display:flex; flex-direction:column; gap:20px; }
   .foot, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
   .foot { justify-content:space-between; }
@@ -110,10 +112,12 @@ import Layout from "../layouts/Layout.astro";
   .offline:hover, .foot button:hover { color:var(--fg); }
   .actions { justify-content:center; margin-top:20px; }
   button:disabled { opacity:.6; cursor:wait; }
-  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:calc(121 * var(--cell)); padding:0 16px 22px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
+  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:calc(92 * var(--cell) + 162px); padding:0 16px 22px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
   #drop.active { border-color:var(--accent); }
   #prompt, #doing { font-size:clamp(22px, 3vw, 28px); line-height:1.2; color:var(--fg); margin:0; }
-  #hint { max-width:48ch; margin:8px auto 0; font-size:15px; }
+  #hint { max-width:48ch; margin:8px auto 0; font-size:15px; text-wrap:balance; }
+  #hint[data-wrong] { color:var(--warn); }
+  .touch { display:none; }
   #busy .btn { margin-top:20px; }
   #camera { position:relative; text-align:center; padding:24px 16px; }
   #feed { width:100%; max-height:52vh; display:block; margin:0 auto 16px; border-radius:var(--radius); background:#000; }
@@ -125,6 +129,7 @@ import Layout from "../layouts/Layout.astro";
 
   /* The verdict first, then one row for each thing the proof says. */
   #verdict { font-size:clamp(26px, 4vw, 34px); line-height:1.15; letter-spacing:-.035em; text-wrap:balance; }
+  #verdict { scroll-margin-top:100px; outline:none; }
   #result[data-ok="false"] #verdict { color:var(--warn); }
   #facts { list-style:none; margin:22px 0 0; padding:0; }
   #facts:empty { display:none; }
@@ -165,13 +170,24 @@ import Layout from "../layouts/Layout.astro";
   .faq a { color:var(--accent-soft); }
   .faq code { display:block; margin-bottom:14px; font:13px var(--font-mono); overflow-wrap:anywhere; }
   .faq details > :last-child:not(summary) { margin-bottom:22px; }
+  @media(pointer:coarse) {
+    .mouse { display:none; }
+    .touch { display:inline; }
+  }
+  @media(max-height:1000px) { .stage { --cell:4px; } }
+  @media(max-height:820px) {
+    .stage { --cell:3px; }
+    .verify { margin-top:24px; }
+    h1 { font-size:clamp(40px, 6.4vw, 60px); }
+  }
   @media(max-width:520px) {
-    .stage { --cell:4px; }
-    #drop, #busy { min-height:calc(100 * var(--cell) + 210px); }
+    .stage { --cell:3px; }
+    #drop, #busy { min-height:calc(92 * var(--cell) + 220px); }
     #drop .btn { flex:1 1 100%; }
     .tool[data-state="done"] #drop .btn { flex:0 1 auto; }
     header, .tool, .explanation { width:calc(100% - 24px); }
     #facts :global(table) { font-size:13px; }
     #facts :global(td), #facts :global(th) { padding-left:6px; }
   }
+  @media(max-width:520px) and (max-height:780px) { .stage { --cell:2px; } }
 </style>
