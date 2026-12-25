@@ -64,7 +64,7 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
       "Compare it with the deposit in the report."] });
     const gaps = [];
     if (result.stated) gaps.push(`Links stated by the holder: ${result.stated}`);
-    if (result.open) gaps.push(`Unexplained inputs: ${result.open}`);
+    if (result.open) gaps.push(`Untraced inputs: ${result.open}`);
     if (gaps.length) list.push({ ok: false, title: "Not in the blockchain", lines: gaps });
   }
   if (claim.chain && claim.chain.network !== "mainnet") {
