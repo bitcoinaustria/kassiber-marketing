@@ -69,9 +69,8 @@ const SECURITY_MD_URL = `${GITHUB_REPOSITORY_URL}/blob/main/SECURITY.md`;
       >).
     </p>
     <p>
-      <a href="/verify/">Verify</a> checks Kassiber Proofs, files and QR codes inside your browser. The
-      files you select, the camera picture and the result are not uploaded or stored by the page,
-      and the camera starts only when you press the scan button. Opening the link in a QR code is an
+      <a href="/verify/">Verify</a> checks Kassiber Proofs, files and QR codes inside your browser. The page
+      never requests camera access, uploads your files or saves your results. Opening the link in a QR code is an
       ordinary page visit. The code itself sits after the # in the address, which browsers leave out
       of the request, and the page removes it from the address bar. Your QR scanner app or browser
       history may still keep the full link.

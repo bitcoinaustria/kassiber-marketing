@@ -25,8 +25,9 @@ async function bundle({dir}) {
   const wasm = gzipSync(await readFile(new URL(wasmPath, dir)), {level: 9}).toString("base64");
   assert(!script.includes("</script>"));
   const article = page.match(/<article\b.*?<\/article>/s)[0]
-    .replace(/<a class="offline"[^>]*>.*?<\/a>/s, "")
-    .replace("You can go offline once it has loaded, or keep a copy that never needs the internet.", "This copy never needs the internet.");
+    .replace(/<a id="download"[^>]*>.*?<\/a>/s, "")
+    .replace(/<div class="offline"[^>]*>/, '$&<span id="local-copy">Network connections are blocked</span>');
+  assert(article.includes('id="local-copy"'));
   const sample = article.match(/href="\/(_astro\/example\.[\w-]+\.pdf)"/);
   assert(sample, "Missing example");
   const example = await readFile(new URL(sample[1], dir), "base64");
@@ -48,11 +49,11 @@ async function policy({dir}) {
   const rules = [
     "default-src 'none'", `script-src 'self' 'wasm-unsafe-eval' ${inline.join(" ")}`.trim(),
     "style-src 'self' 'unsafe-inline'", "img-src 'self' data:", "font-src 'self' data:",
-    "media-src 'self' blob:", "worker-src blob: data:", "connect-src 'self'",
+    "worker-src blob: data:", "connect-src 'self'",
     "base-uri 'none'", "form-action 'none'", "frame-ancestors 'none'",
   ];
   await writeFile(new URL("_headers", dir),
-    `/verify/*\n  Content-Security-Policy: ${rules.join("; ")}\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n`);
+    `/verify/*\n  Content-Security-Policy: ${rules.join("; ")}\n  Permissions-Policy: camera=()\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n`);
 }
 
 export default {

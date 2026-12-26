@@ -27,6 +27,7 @@ const save = (name, bytes) => { writeFileSync(join(folder, name), bytes); return
 const types = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", pdf: "application/pdf" };
 const headers = Object.fromEntries(readFileSync("dist/_headers", "utf8").split("\n").slice(1).filter(Boolean)
   .map(line => line.trim().split(/: (.*)/s).slice(0, 2)));
+assert.equal(headers["Permissions-Policy"], "camera=()");
 assert.match(headers["Content-Security-Policy"], /^default-src 'none';/);
 const requests = [];
 const server = createServer((request, response) => {
@@ -41,7 +42,7 @@ await new Promise(done => server.listen(0, "127.0.0.1", done));
 const site = `http://127.0.0.1:${server.address().port}`;
 
 const browser = spawn(process.env.CHROMIUM ?? "chromium", ["--headless=new", "--remote-debugging-port=0", "--no-first-run",
-  "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--user-data-dir=${join(folder, "profile")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  `--user-data-dir=${join(folder, "profile")}`, "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const address = await new Promise((done, failed) => {
   let text = "";
   browser.stderr.on("data", part => {
@@ -117,15 +118,33 @@ try {
     await go(start);
     await wait(process.env.VERIFY_SHOTS ? 600 : 0);
     await shot(mode + "start");
+    assert.deepEqual(await page("Array.from(document.querySelectorAll('.tool button')).filter(b => b.getClientRects().length).map(b => b.id)"), ["choose"]);
+    assert.equal(await page("document.querySelector('#scan, video') !== null"), false);
+    assert(await page("document.getElementById('app-steps').hidden"));
+    await page("document.getElementById('app-help').click()");
+    assert.match(await page("document.querySelector('.verify header').innerText"), /Verify report offline/);
+    await shot(mode + "app");
+    await page("document.getElementById('app-help').click()");
+    assert(await page("document.getElementById('app-steps').hidden"));
+    if (mode === "online-") {
+      assert.equal(await page("document.querySelector('.actions #download').download"), "kassiber-verify.html");
+      assert.equal(await page("document.querySelectorAll('a[download=\"kassiber-verify.html\"]').length"), 1);
+      const choose = await page("document.getElementById('choose').getBoundingClientRect().toJSON()");
+      const download = await page("document.getElementById('download').getBoundingClientRect().toJSON()");
+      assert(download.left > choose.right && download.top === choose.top);
+    } else {
+      assert.equal(await page("document.getElementById('download')"), null);
+      assert.match(await page("document.getElementById('local-copy').innerText"), /Network connections are blocked/);
+    }
     const before = requests.length;
     await pick(example);
     await shown("busy");
     await shot(mode + "busy");
     let seen = await answer();
     assert.equal(seen.good, "true");
-    assert.match(seen.text, /In the blockchain\s+6 transactions, since 2009\s+Deposit 10 BTC/);
+    assert.match(seen.text, /Program approved by Kassiber/);
     assert.equal(seen.title, "Zero-knowledge proof verified");
-    assert.match(seen.text, /Compare it with the deposit in the report/);
+    assert.match(seen.text, /Compare these figures with the report/);
     assert.equal(await page("document.activeElement.id"), "verdict");
     await shot(mode + "proven");
     // One changed byte in the page, in the proof or in the code is enough.
@@ -159,6 +178,7 @@ try {
     await page(`location.hash = ${JSON.stringify("#" + code)}`);
     await shown("file");
     assert.equal(await page("location.hash"), "");
+    assert.match(await page("document.getElementById('hint').innerText"), /inside the PDF.*Nothing is uploaded/);
     await shot(mode + "code");
     seen = await check(example);
     assert.match(seen.text, /Matches the code you scanned/);
@@ -167,17 +187,27 @@ try {
     assert.equal((await check(join(folder, "other.pdf"))).title, "The file does not match");
     await page("location.hash = '#KFILE1.nonsense'");
     assert.equal((await answer()).title, "This is not a Kassiber code");
-    // The camera shows a test picture without a code and stops with the page.
-    await page("document.getElementById('clear').click(); document.getElementById('scan').click()");
-    await until("document.getElementById('feed').videoWidth > 0", "camera");
-    await page("document.getElementById('close').click()");
+    await page("document.getElementById('clear').click()");
     await shown("start");
-    assert.equal(await page("document.getElementById('feed').srcObject"), null);
+    for (const pdf of (process.env.VERIFY_REPORTS ?? "").split(":").filter(path => path.endsWith(".pdf"))) {
+      const match = readFileSync(pdf).toString("latin1").match(/%KassiberPDF2 (KPDF2\.[^\n]+)/);
+      if (!match) continue;
+      await page("location.hash = " + JSON.stringify("#" + match[1]));
+      await shown("file");
+      seen = await check(resolve(pdf));
+      assert.equal(seen.good, "true", seen.text);
+      assert.match(seen.text, /Matches the code you scanned/);
+      if (await page("document.getElementById('raw').textContent.includes('\"figures\"')"))
+        assert.match(seen.text, /Printed rows not compared in this browser/);
+      await page("document.getElementById('clear').click()");
+    }
     // Chromium may ask for one of the site's icons late or after a change of the address.
     const icons = ["/favicon.ico", "/kassiber-icon.svg"];
     assert.deepEqual(requests.slice(before).filter(path => !icons.includes(path)), [], "a check must send nothing");
+    await page("document.getElementById('example').closest('details').querySelector('summary').click()");
+    assert(await page("document.getElementById('example').getClientRects().length > 0"));
     await page("document.getElementById('example').click()");
-    assert.match((await answer()).text, /Deposit 10 BTC/);
+    assert.match((await answer()).text, /15,297.11/);
     console.log("Passed", start.replace(site, ""));
     mode = "offline-";
   }
@@ -186,6 +216,7 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await go(site + "/verify/");
   assert.equal(await page("document.documentElement.scrollWidth"), 390);
+  assert(await page("document.getElementById('download').getBoundingClientRect().top > document.getElementById('choose').getBoundingClientRect().bottom"));
   await shot("phone-start");
   assert.equal((await check(example)).good, "true");
   await shot("phone-proven");
