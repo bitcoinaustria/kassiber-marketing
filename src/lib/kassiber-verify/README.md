@@ -1,9 +1,9 @@
 # The report check at /verify/
 
-QR codes on reports link to `/verify/`. Neither the link nor the page shows a
-version: the file says which version of Kassiber Proof it carries. When a
-version 2 arrives, keep the module of version 1 and pick by the first line of
-the proof. Old reports must stay checkable.
+QR codes on reports link to `/verify/`. The module checks versions 1 and 2
+using the binding for the version named in the proof. Keep both versions
+checkable. Only the native app re-renders the PDF and compares its printed
+financial rows against a version 2 calculation.
 
 What a proof shows, and what it cannot, is described in
 [the Kassiber repository](https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md).
@@ -24,20 +24,19 @@ texts are right. So the page never calls a report genuine or unchanged.
 - `black-hole.ts` draws the picture from the app's proof screen, and `stage.ts`
   paces it: faster during a check, and its ending only when a proof held. It
   reads no file and no result.
-- `scan.ts` reads a QR code from a picture or the camera.
-- `example.pdf` is a real proven source-of-funds report of a public payment
-  from 2009. It was made by a development build, so the page says it is not
-  signed. Replace it with one from the signed release before publishing.
+- `scan.ts` reads a QR code from a selected image.
+- `example.pdf` uses synthetic UK tax entries and a version 1 proof made with
+  the signed alpha 8 program. It exercises compatibility with older reports.
 
 ## Rules
 
 - Only this page loads the module. It loads nothing from other hosts, no
   analytics and no remote scripts.
-- A code comes only from the part of the address after the `#`, which browsers
+- When opening a QR link, the code follows the `#` in the address, which browsers
   never send. The page removes it at once. Never log or store it.
 - Never open a link found in a QR code.
-- The camera starts on a click and stops with a result, after a minute, or when
-  the tab is hidden.
+- Never request camera access. A PDF works directly. A phone can open the link
+  in a printed code to compare it with a separately received file.
 - A proof counts only inside the PDF it was made for (`file` in the module's
   answer), or for the file that fits the scanned code of its QR image.
 - A new file, a new code and Cancel each end what came before. Compare `turn`

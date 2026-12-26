@@ -64,6 +64,8 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
     if (years.length > 1) table.push(line("Total", years));
     list.push({ ok: true, title: "Calculation verified", lines: ["Compare these figures with the report:"],
       table: [["", "Proceeds", "Cost basis", "Gain or loss"], ...table] });
+    if (Array.isArray(result.figures)) list.push({ ok: false, title: "Printed rows not compared in this browser",
+      lines: ["To check the financial rows and tax schedules, choose Verify report offline in Kassiber and open this PDF."] });
     const fees = years.flatMap(year => year.fees ?? []);
     if (fees.length) list.push({ ok: false, title: "Not included: gain from paid network fees", lines: [sum(fees)] });
     // Germany's form stands in its full report.

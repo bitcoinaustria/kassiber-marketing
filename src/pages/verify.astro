@@ -6,8 +6,17 @@ import Layout from "../layouts/Layout.astro";
 <Layout title="Zero-knowledge verification · Kassiber" description="Verify the zero-knowledge proof in a Kassiber report, right in your browser. The mathematics is checked, the data behind it stays private, and nothing is uploaded.">
   <article class="verify">
     <header>
-      <h1 class="display">Verify with zero&nbsp;knowledge.</h1>
-      <p>Check a Kassiber report on your own device: nothing is uploaded, and the proof reveals no underlying data.</p>
+      <h1 class="display">Verify a report offline.</h1>
+      <p>Your report stays on this device. Nothing is uploaded.</p>
+      <div class="offline">
+        <button id="app-help" aria-controls="app-steps" aria-expanded="false">
+          Use Kassiber
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m4 6 4 4 4-4"/>
+          </svg>
+        </button>
+      </div>
+      <p id="app-steps" hidden>On Welcome or in Reports, select <strong>Verify report offline</strong> and choose the original PDF. No book needed.</p>
     </header>
 
     <div class="stage">
@@ -27,28 +36,24 @@ import Layout from "../layouts/Layout.astro";
         <button id="cancel" class="btn btn-ghost">Cancel</button>
       </div>
 
-      <div id="camera" hidden>
-        <video id="feed" autoplay playsinline muted></video>
-        <button id="close" class="btn btn-ghost">Close camera</button>
-      </div>
-
       <div id="drop">
-        <h2 id="prompt"><span class="mouse">Drop your report here</span><span class="touch">Choose your report</span></h2>
-        <p id="hint" role="status">A PDF, or the QR image saved beside another file.</p>
+        <h2 id="prompt">Check in this browser</h2>
+        <p id="hint" role="status">Choose your PDF or drop it here. For other exports, choose the QR image first.</p>
         <div class="actions">
-          <button class="btn btn-primary" id="choose" disabled>Choose file</button>
+          <button class="btn btn-primary" id="choose" disabled>Choose local file</button>
           <button class="btn btn-primary" id="folder" hidden>Choose folder</button>
-          <button class="btn btn-ghost" id="scan" disabled>Scan QR code</button>
+          <a id="download" class="btn btn-ghost" download="kassiber-verify.html" href="/verify/kassiber-verify.html">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+            </svg>
+            Download offline verifier
+          </a>
         </div>
         <input hidden type="file" id="file"/>
         <input hidden type="file" id="directory" multiple/>
       </div>
 
-      <div class="foot">
-        <button id="example" disabled>Try an example</button>
-        <button id="clear" hidden>Start over</button>
-        <a class="offline" download="kassiber-verify.html" href="/verify/kassiber-verify.html">Keep an offline copy <span aria-hidden="true">↓</span></a>
-      </div>
+      <button id="clear" hidden>Start over</button>
       <a id="sample" hidden href={example}>Example</a>
     </section>
     </div>
@@ -59,16 +64,18 @@ import Layout from "../layouts/Layout.astro";
       <div class="surface faq">
       <details>
         <summary>What does it prove?</summary>
-        <p><b>Tax report.</b> Kassiber’s own tax engine calculated these totals from the sender’s entries. For Austria’s E 1kv and Germany’s Anlage SO it proves the figures of the form itself.</p>
+        <p><b>Tax report.</b> The browser checks the proof, matches it to the file and shows the calculated totals or form amounts. For full PDFs with a version 2 proof, Kassiber can also compare the printed financial rows and tax schedules offline.</p>
         <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The proof contains no other transaction, address or amount. Links the blockchain does not show are counted separately.</p>
+        <button id="example" disabled>Try an example with sample data</button>
       </details>
       <details>
         <summary>What can no proof show?</summary>
-        <p>Whether the entries are true and complete, who owned the coins, or whether a document tells the truth. It doesn’t name the person who made the report, and it doesn’t cover the report’s other figures and texts.</p>
+        <p>Whether the entries are true and complete, who owned the coins, or whether a document tells the truth. It cannot identify the sender, confirm market prices or check free text.</p>
       </details>
       <details>
         <summary>Where is the proof?</summary>
-        <p>Inside the PDF. For a spreadsheet or a ZIP it is in the QR image saved beside it: choose that image first, then the file. A photo of a QR code can only show that a file fits its code.</p>
+        <p><b>PDF.</b> If the sender included a proof, it’s inside the original PDF. Open the PDF directly to verify it. The printed QR code opens this tool and lets you match the PDF to the code. The code itself contains no proof.</p>
+        <p><b>Spreadsheet or ZIP.</b> The proof, if included, is stored in the original PNG saved beside the export. Choose that image first, then the export. A photo of the QR code can only help match the file.</p>
       </details>
       <details>
         <summary>How does it work?</summary>
@@ -77,8 +84,12 @@ import Layout from "../layouts/Layout.astro";
         <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> for this. It is new and has not been audited yet. <a href="https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md">Read the details</a>.</p>
       </details>
       <details>
+        <summary>How do I use the offline verifier?</summary>
+        <p>Save the verifier as an HTML file. Disconnect from the internet, open the saved file in your browser and choose the original PDF.</p>
+      </details>
+      <details>
         <summary>Who sees my file?</summary>
-        <p>Nobody. This page checks it on your device and stores nothing. You can go offline once it has loaded, or keep a copy that never needs the internet.</p>
+        <p>This page reads the file on your device without uploading or saving a copy. The downloadable verifier includes the checking program and blocks network connections.</p>
       </details>
       </div>
     </section>
@@ -99,28 +110,31 @@ import Layout from "../layouts/Layout.astro";
   p { color:var(--fg-muted); line-height:1.6; margin-top:10px; }
   header p { font-size:17px; margin:18px auto 0; text-wrap:balance; }
 
-  /* The report falls into the hole: the picture is the place to drop it. It
-     shrinks in whole pixels until the buttons fit on the first screen. */
-  .stage { --cell:5px; position:relative; }
-  /* No wider than stage.ts draws it, or a wide window stretches the cells. */
+  /* The report falls into the hole: the picture is the place to drop it. */
+  .stage { --cell:3px; position:relative; }
   #hole { position:absolute; top:0; left:50%; translate:-50% 0; width:min(100%, 420 * var(--cell)); height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
   .tool { position:relative; display:flex; flex-direction:column; gap:20px; }
-  .foot, .actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
-  .foot { justify-content:space-between; }
-  .foot button { color:var(--accent-soft); font-size:14px; padding:5px 0; }
-  .offline { display:inline-flex; gap:7px; margin-left:auto; color:var(--fg-muted); font-size:14px; }
-  .offline:hover, .foot button:hover { color:var(--fg); }
-  .actions { justify-content:center; margin-top:20px; }
+  .tool[data-state="start"], .tool[data-state="file"] { gap:0; }
+  #clear, #example { color:var(--accent-soft); font-size:15px; padding:5px 0; }
+  #clear { align-self:center; }
+  .offline { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 24px; margin:12px auto 16px; }
+  #app-help, .offline :global(#local-copy) { display:inline-flex; align-items:center; gap:7px; min-height:44px; font-size:15px; font-weight:500; }
+  #app-help { color:var(--accent-soft); gap:4px; }
+  #app-help:hover, #app-help[aria-expanded="true"], #app-steps strong { color:var(--fg); }
+  #app-help[aria-expanded="true"] svg { transform:rotate(180deg); }
+  #app-steps { font-size:15px; max-width:48ch; margin:0 auto 20px; }
+  .offline :global(#local-copy) { color:var(--ok); }
+  .tool[data-state="file"] #hint { max-width:54ch; }
+  #clear:hover, #example:hover { color:var(--fg); }
+  .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:20px; }
+  .tool[data-state="done"] #download { display:none; }
   button:disabled { opacity:.6; cursor:wait; }
-  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:calc(92 * var(--cell) + 162px); padding:0 16px 22px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
+  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:calc(98 * var(--cell)) 16px 14px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
   #drop.active { border-color:var(--accent); }
   #prompt, #doing { font-size:clamp(22px, 3vw, 28px); line-height:1.2; color:var(--fg); margin:0; }
-  #hint { max-width:48ch; margin:8px auto 0; font-size:15px; text-wrap:balance; }
+  #hint { max-width:52ch; margin:8px auto 0; font-size:15px; text-wrap:balance; }
   #hint[data-wrong] { color:var(--warn); }
-  .touch { display:none; }
   #busy .btn { margin-top:20px; }
-  #camera { position:relative; text-align:center; padding:24px 16px; }
-  #feed { width:100%; max-height:52vh; display:block; margin:0 auto 16px; border-radius:var(--radius); background:#000; }
 
   /* The answer takes the place of the question. */
   .verify:has(.tool[data-state="done"]) header { display:none; }
@@ -170,24 +184,21 @@ import Layout from "../layouts/Layout.astro";
   .faq a { color:var(--accent-soft); }
   .faq code { display:block; margin-bottom:14px; font:13px var(--font-mono); overflow-wrap:anywhere; }
   .faq details > :last-child:not(summary) { margin-bottom:22px; }
-  @media(pointer:coarse) {
-    .mouse { display:none; }
-    .touch { display:inline; }
-  }
-  @media(max-height:1000px) { .stage { --cell:4px; } }
   @media(max-height:820px) {
-    .stage { --cell:3px; }
     .verify { margin-top:24px; }
     h1 { font-size:clamp(40px, 6.4vw, 60px); }
   }
   @media(max-width:520px) {
-    .stage { --cell:3px; }
-    #drop, #busy { min-height:calc(92 * var(--cell) + 220px); }
-    #drop .btn { flex:1 1 100%; }
-    .tool[data-state="done"] #drop .btn { flex:0 1 auto; }
+    .stage { --cell:2px; }
+    .actions:has(#download) { flex-direction:column; width:min(100%, 300px); gap:10px; }
+    .actions .btn { min-height:44px; white-space:normal; }
+    .tool[data-state="done"] .actions { width:auto; }
+    .offline { column-gap:16px; margin:8px auto 12px; }
+    #app-help, .offline :global(#local-copy) { font-size:14px; }
+    header p { font-size:16px; margin-top:14px; }
     header, .tool, .explanation { width:calc(100% - 24px); }
     #facts :global(table) { font-size:13px; }
     #facts :global(td), #facts :global(th) { padding-left:6px; }
   }
-  @media(max-width:520px) and (max-height:780px) { .stage { --cell:2px; } }
+  @media(max-height:720px) { .stage { --cell:2px; } }
 </style>
