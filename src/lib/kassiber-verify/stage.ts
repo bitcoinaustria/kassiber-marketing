@@ -1,51 +1,27 @@
-import { draw, ROWS, SETTLED } from "./black-hole";
+// Draw once per size. The document and the progress indicator live in the page.
+export function paintTrail(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect;
+    if (!width || !height) return;
+    const pixel = Math.min(2, devicePixelRatio);
+    canvas.width = Math.round(width * pixel);
+    canvas.height = Math.round(height * pixel);
+    ctx.setTransform(pixel, 0, 0, pixel, width / 2, height / 2);
+    ctx.globalCompositeOperation = "lighter";
 
-// The picture behind the check. It runs faster while a check runs, and its
-// ending plays only when a proof held.
-const FRAME = 1000 / 20;
-const canvas = document.getElementById("hole") as HTMLCanvasElement;
-const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-let clock = 21, speed = 1, wanted = 1;
-let ended: number | undefined;
-let last = 0, visible = true;
-
-function cols() {
-  const { width, height } = canvas.getBoundingClientRect();
-  return Math.min(Math.max(Math.round(width / (height / ROWS || 1)), 80), 420);
+    // Blue and amber strands meet behind the PDF and fade at the edges.
+    const count = Math.round(width * 5);
+    for (let i = 0; i < count; i++) {
+      const x = (i * .618034 % 1) * 2 - 1;
+      const wave = Math.sin(x * 5 + i % 4 * 1.6);
+      const scatter = Math.sin(i * 83) ** 9;
+      const y = (.14 * wave + .26 * scatter) * Math.sin(x * 2.5);
+      const size = i % 11 ? 1.2 : 2;
+      ctx.fillStyle = i % 8 ? (x < 0 ? "#81cbff" : "#ff942e") : "#ffefcd";
+      ctx.globalAlpha = (1 - x * x) ** 2 * (.18 + .62 * Math.cos(i * 17) ** 6);
+      ctx.fillRect(x * width / 2, y * height, size, size);
+    }
+  }).observe(canvas);
 }
-const paint = () => draw(canvas, cols(), clock, ended);
-
-function step(now: number) {
-  requestAnimationFrame(step);
-  const passed = now - last;
-  if (passed < FRAME || !visible || reduced.matches) return;
-  last = now;
-  const seconds = Math.min(passed, 200) / 1000;
-  if (ended !== undefined) {
-    if (ended >= SETTLED) return;
-    ended += seconds;
-  }
-  speed += (wanted - speed) * 0.12;
-  clock += seconds * speed;
-  paint();
-}
-
-/** The hole on its own, faster while `busy`. */
-export function run(busy: boolean) {
-  wanted = busy ? 2.8 : 1;
-  if (ended === undefined && !reduced.matches) return;
-  ended = undefined;
-  paint();
-}
-
-/** A proof held. Resolves when the light has broken out. */
-export async function finish() {
-  ended = reduced.matches ? SETTLED : 0;
-  paint();
-  if (!reduced.matches) await new Promise(done => setTimeout(done, 1300));
-}
-
-new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(canvas);
-new ResizeObserver(paint).observe(canvas);
-requestAnimationFrame(step);

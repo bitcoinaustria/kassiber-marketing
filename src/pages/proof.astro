@@ -1,0 +1,91 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProofSky from "../components/ProofSky.astro";
+import ProofJourney from "../components/ProofJourney.astro";
+---
+
+<Layout
+  pageClass="page-proof"
+  title="Kassiber Proof · Zero-knowledge proofs for Bitcoin"
+  description="Privacy is a human right. See how a zero-knowledge proof lets someone check the math behind a Bitcoin report without access to your wallet."
+>
+  <article>
+    <ProofSky />
+    <div class="container" id="inside">
+      <ProofJourney />
+      <section class="standard" id="standard" aria-labelledby="vision">
+        <h2 class="display" id="vision">A future where financial privacy is the default.</h2>
+        <p>We believe sharing your financial information should be your choice. If the law requires you to prove one thing, you should be able to keep the rest private.</p>
+        <p class="draft">We’re drafting an open standard to help reduce what you’re forced to share.</p>
+        <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20Collaboration">Help shape the standard <span aria-hidden="true">→</span></a>
+      </section>
+    </div>
+  </article>
+</Layout>
+<style>
+  .container { max-width: 1160px; }
+  .standard {
+    position: relative;
+    z-index: 1;
+    margin: clamp(108px, 13vw, 190px) auto -80px;
+    text-align: center;
+  }
+  .standard h2 {
+    margin: auto;
+    max-width: 24ch;
+    font-size: clamp(38px, 5vw, 70px);
+    text-wrap: balance;
+  }
+  .standard p {
+    max-width: 58ch;
+    margin: 24px auto 0;
+    color: #d6d3cf;
+    font-size: clamp(17px, 1.55vw, 20px);
+    line-height: 1.55;
+    text-wrap: balance;
+  }
+  .standard p + p { margin-top: 16px; }
+  .standard .draft { color: var(--fg-muted); font-size: 16px; }
+  .standard .btn { margin-top: 30px; }
+  :global(.page-proof .footer-sky) { --rim: 45%; }
+  :global(.page-proof .footer-sky .dither.is-fallback.dither--sunrise) {
+    background:
+      radial-gradient(ellipse 104% 75% at 50% calc(var(--rim) + 75%),
+        transparent 96%, #e0640b59 99%, #ffbc65 100%, #ed650b88 101%, transparent 113%),
+      radial-gradient(ellipse 50% 24% at 50% var(--rim), #ff7b1166, transparent);
+    mask-image: radial-gradient(circle, black 1.2px, #0003 1.6px);
+    mask-size: 3px 3px;
+  }
+  @media (max-width: 760px) {
+    .container { padding-inline: 22px; }
+    .standard { margin-bottom: -38px; }
+  }
+  @media (max-width: 360px) {
+    .standard h2 { font-size: 32px; }
+    .standard p { margin-top: 18px; font-size: 16px; }
+    .standard .draft { font-size: 15px; }
+    .standard .btn { margin-top: 22px; }
+  }
+</style>
+
+<style is:global>
+  .page-proof article details { margin-inline: auto; max-width: 760px; border-top: 1px solid var(--border); }
+  .page-proof article details:last-child { border-bottom: 1px solid var(--border); }
+  .page-proof article summary {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; cursor: pointer; font-weight: 500; padding-block: 20px;
+  }
+  .page-proof article summary:hover, .page-proof article details[open] summary { color: var(--accent-soft); }
+  .page-proof article summary::-webkit-details-marker { display: none; }
+  .page-proof article summary::after {
+    content: ""; flex: none; width: 12px; height: 12px;
+    background:
+      linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+    transition: transform .35s var(--ease-out);
+  }
+  .page-proof article details[open] summary::after { transform: rotate(45deg); }
+  @media (max-width: 840px) {
+    .page-proof article details { max-width: 590px; }
+  }
+</style>

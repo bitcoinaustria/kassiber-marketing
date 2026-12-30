@@ -1,0 +1,114 @@
+---
+import example from "../lib/kassiber-verify/example.pdf?url";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
+const stages = [
+  ["Your private records", "Kassiber calculates totals on your device from the records you supply. Individual sales stay out of the proof."],
+  ["Independent verification", "Your browser verifies the zero-knowledge proof and checks the calculation engine against a list signed with Kassiber’s release key."],
+  ["The verified totals", "Compare the verified totals with page 1 of the sample PDF. The PDF lists all four sales on page 2."],
+];
+---
+
+<section aria-labelledby="journey" class="journey">
+  <h2 class="display" id="journey">Your privacy protects others, too.</h2>
+  <p class="intro">Your payments can reveal which journalist you support or who in your family depends on you. Sharing a total shouldn’t expose those relationships.</p>
+  <canvas class="flow" aria-hidden="true"></canvas>
+  <ol>
+    {stages.map(([title, body]) => (
+      <li>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </li>
+    ))}
+  </ol>
+  <div class="examples">
+    <a class="btn btn-primary" href="/verify/#sample-report">Verify sample proof <span aria-hidden="true">→</span></a>
+    <a href={example} download="Kassiber-sample.pdf">Download sample PDF ↓</a>
+  </div>
+  <details id="calculation">
+    <summary>How do I verify the €4,000 gain?</summary>
+    <div>
+      <p>Open the sample in the verifier. Look for <strong>Program approved by Kassiber</strong> and <strong>Calculation verified</strong>. Compare the gain shown there with the €4,000 on page 1 of the PDF.</p>
+      <p>The browser verifies the annual totals. It doesn’t check each printed row.</p>
+      <p>The example counts the oldest purchases first (FIFO). Each sale has a cost basis of €2,500.</p>
+    </div>
+  </details>
+  <details>
+    <summary>What if the sender modified their copy of Kassiber?</summary>
+    <div>
+      <p>You don’t need to inspect their app or read the code. Your browser checks that the proof belongs to this PDF and verifies the calculation independently.</p>
+      <p>Kassiber’s approval covers the exact calculation program. If someone changes that program, its fingerprint changes and the original approval no longer applies.</p>
+      <p><a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md#how-it-works`}>Read the technical details</a> or <a href={`${GITHUB_REPOSITORY_URL}/tree/main/crates/kassiber-proof/guests`}>inspect the programs</a>.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Who gets a copy of my report?</summary>
+    <div>
+      <p>Kassiber doesn’t file reports or send them to any authority. You choose who receives your PDF.</p>
+      <p>The proof leaves out individual sales, but anyone with the PDF can read every page you export. In the sample, page 2 shows all four sales.</p>
+      <p>Verification runs on your device. Nothing is uploaded. You can also <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">download the offline verifier</a> and disconnect before opening the PDF.</p>
+    </div>
+  </details>
+  <details>
+    <summary>Can I explain a Bitcoin deposit without sharing my wallet history?</summary>
+    <div>
+      <p>A proof can link confirmed Bitcoin transactions to your deposit without listing earlier addresses or amounts. It can also show whether the original payments arrived before a date you choose.</p>
+      <p>The deposit itself is public. Anyone who knows the transaction ID can follow it on the blockchain.</p>
+    </div>
+  </details>
+</section>
+
+<script>
+  import { animateTrail } from "../lib/proof-flow";
+  const canvas = document.querySelector<HTMLCanvasElement>(".journey canvas");
+  if (canvas) animateTrail(canvas);
+</script>
+
+<style>
+  section { padding-top: clamp(80px, 10vw, 150px); }
+  h2 { font-size: clamp(36px, 4vw, 56px); text-align: center; text-wrap: balance; }
+  .intro {
+    max-width: 56ch;
+    margin: 22px auto 0;
+    font-size: clamp(17px, 1.55vw, 20px);
+    text-align: center;
+    text-wrap: balance;
+    color: #d6d3cf;
+  }
+  .flow { display: block; width: 100%; height: clamp(132px, 22vw, 270px); }
+  ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; text-align: center; }
+  li { padding-inline: 14px; }
+  li p { text-wrap: balance; }
+  h3 { font-weight: 500; font-size: 22px; letter-spacing: -.025em; }
+  p { color: var(--fg-muted); line-height: 1.6; margin-top: 8px; text-wrap: pretty; }
+  details > div { max-width: 68ch; padding-bottom: 24px; }
+  details p { margin-top: 0; }
+  details p + p { margin-top: 14px; }
+  .examples { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 24px; margin: 36px auto clamp(40px, 5vw, 64px); }
+  .examples a[download] { color: #d6d3cf; font-size: 15px; }
+  a:not(.btn) { text-decoration: underline; text-underline-offset: .2em; color: var(--accent-soft); }
+  a:not(.btn):hover { color: var(--fg); }
+  @media (max-width: 840px) {
+    ol { max-width: 590px; margin-inline: auto; }
+    ol { text-align: left; grid-template-columns: 1fr; gap: 24px; padding-left: 24px; position: relative; }
+    ol::before {
+      content: ""; position: absolute; inset: 14px auto 0 0; width: 1px;
+      background: linear-gradient(#a7deff77, #fe912d77 50%, transparent);
+    }
+    li { padding-inline: 0; }
+    li p { text-wrap: pretty; }
+    h3 { position: relative; font-size: 20px; }
+    h3::before {
+      content: "";
+      position: absolute;
+      top: .55em;
+      left: -28px;
+      width: 7px;
+      height: 7px;
+      background: #ffba68;
+      box-shadow: 0 0 14px #ff7300;
+      border-radius: 50%;
+    }
+    li:first-child h3::before { background: #a7deff; box-shadow: 0 0 14px #83d2ff; }
+    p { font-size: 15px; }
+  }
+</style>

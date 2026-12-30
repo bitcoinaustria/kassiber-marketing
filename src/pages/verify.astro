@@ -1,96 +1,106 @@
 ---
 // One page for every version of Kassiber Proof. The file says which one it is.
 import example from "../lib/kassiber-verify/example.pdf?url";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
 import Layout from "../layouts/Layout.astro";
 ---
-<Layout title="Zero-knowledge verification · Kassiber" description="Verify the zero-knowledge proof in a Kassiber report, right in your browser. The mathematics is checked, the data behind it stays private, and nothing is uploaded.">
+<Layout title="Verify a report · Kassiber" description="Check the zero-knowledge proof in a Kassiber report on your device. Nothing is uploaded. You can also download the verifier to use offline.">
   <article class="verify">
     <header>
-      <h1 class="display">Verify a report offline.</h1>
-      <p>Your report stays on this device. Nothing is uploaded.</p>
-      <div class="offline">
-        <button id="app-help" aria-controls="app-steps" aria-expanded="false">
-          Use Kassiber
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="m4 6 4 4 4-4"/>
-          </svg>
-        </button>
-      </div>
-      <p id="app-steps" hidden>On Welcome or in Reports, select <strong>Verify report offline</strong> and choose the original PDF. No book needed.</p>
+      <h1 class="display">Verify a report.</h1>
+      <p>Check a Kassiber proof in your browser. Your file stays on this device.</p>
     </header>
 
-    <div class="stage">
-    <canvas id="hole" aria-hidden="true"></canvas>
     <section class="tool" id="tool" data-state="start" aria-label="Report check">
       <noscript>Enable JavaScript and WebAssembly to check files on this page.</noscript>
-
-      <div id="result" class="surface" hidden>
+      <div id="result" class="result" hidden>
         <h2 id="verdict" tabindex="-1"></h2>
         <p id="note"></p>
+        <a id="sample" hidden href={example} download="Kassiber-sample.pdf">Download sample PDF</a>
         <ul id="facts"></ul>
         <details id="details"><summary>Proof details</summary><pre id="raw"></pre></details>
       </div>
 
-      <div id="busy" hidden role="status">
-        <p id="doing"></p>
-        <button id="cancel" class="btn btn-ghost">Cancel</button>
-      </div>
-
-      <div id="drop">
-        <h2 id="prompt">Check in this browser</h2>
-        <p id="hint" role="status">Choose your PDF or drop it here. For other exports, choose the QR image first.</p>
-        <div class="actions">
-          <button class="btn btn-primary" id="choose" disabled>Choose local file</button>
-          <button class="btn btn-primary" id="folder" hidden>Choose folder</button>
-          <a id="download" class="btn btn-ghost" download="kassiber-verify.html" href="/verify/kassiber-verify.html">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
-            </svg>
-            Download offline verifier
-          </a>
+      <div class="frame">
+        <div class="art" aria-hidden="true">
+          <canvas id="trail"></canvas>
+          <svg width="86" height="104" viewBox="0 0 86 104" fill="none" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="sheet" x2=".8" y2="1">
+                <stop stop-color="#293c4c"/><stop offset=".48" stop-color="#10151b"/><stop offset="1" stop-color="#332114"/>
+              </linearGradient>
+              <linearGradient id="rim" x2="1" y2=".6">
+                <stop stop-color="#86cfff"/><stop offset=".5" stop-color="#f8f6e8"/><stop offset="1" stop-color="#ffab51"/>
+              </linearGradient>
+            </defs>
+            <path d="M17 7h36l24 24v58a8 8 0 0 1-8 8H17a8 8 0 0 1-8-8V15a8 8 0 0 1 8-8Z" fill="url(#sheet)" fill-opacity=".96" stroke="url(#rim)" stroke-width="1.6"/>
+            <path d="M53 7v17a7 7 0 0 0 7 7h17" fill="#ffffff15" stroke="#ffe2b8" stroke-width="1.5"/>
+            <path d="M23 27h14M23 48h40M23 59h40M23 70h24" stroke="url(#rim)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
         </div>
-        <input hidden type="file" id="file"/>
-        <input hidden type="file" id="directory" multiple/>
+        <div id="busy" hidden role="status">
+          <p id="doing"></p>
+          <button id="cancel" class="btn btn-ghost">Cancel</button>
+        </div>
+        <div id="drop">
+          <h2 id="prompt">Drop your report here</h2>
+          <p id="hint" role="status">Use the original PDF. For other exports, start with the QR image.</p>
+          <div class="actions">
+            <button class="btn btn-primary" id="choose" aria-describedby="hint" disabled>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 18V6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v2M3 18l2-7h17l-2 8a1.5 1.5 0 0 1-1.5 1H5a2 2 0 0 1-2-2Z"/>
+              </svg>
+              Choose file
+            </button>
+            <button class="btn btn-primary" id="folder" hidden>Choose folder</button>
+            <button class="btn btn-ghost" id="example" disabled>Try a sample <span aria-hidden="true">→</span></button>
+          </div>
+          <input hidden type="file" id="file"/>
+          <input hidden type="file" id="directory" multiple/>
+        </div>
       </div>
-
       <button id="clear" hidden>Start over</button>
-      <a id="sample" hidden href={example}>Example</a>
     </section>
+
+    <div class="offline">
+      <a id="download" download="kassiber-verify.html" href="/verify/kassiber-verify.html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+        </svg>
+        Download offline verifier
+      </a>
     </div>
 
-    <section class="explanation">
-      <h2 class="display">A proof anyone can check.</h2>
-      <p>A zero-knowledge proof shows that the math holds without carrying the data behind it. The verifier is open source and runs on your device, so you never have to take Kassiber’s word for it.</p>
-      <div class="surface faq">
-      <details>
-        <summary>What does it prove?</summary>
-        <p><b>Tax report.</b> The browser checks the proof, matches it to the file and shows the calculated totals or form amounts. For full PDFs with a version 2 proof, Kassiber can also compare the printed financial rows and tax schedules offline.</p>
-        <p><b>Source of funds.</b> Confirmed Bitcoin transactions lead to this deposit. The proof contains no other transaction, address or amount. Links the blockchain does not show are counted separately.</p>
-        <button id="example" disabled>Try an example with sample data</button>
-      </details>
-      <details>
-        <summary>What can no proof show?</summary>
-        <p>Whether the entries are true and complete, who owned the coins, or whether a document tells the truth. It cannot identify the sender, confirm market prices or check free text.</p>
-      </details>
-      <details>
-        <summary>Where is the proof?</summary>
-        <p><b>PDF.</b> If the sender included a proof, it’s inside the original PDF. Open the PDF directly to verify it. The printed QR code opens this tool and lets you match the PDF to the code. The code itself contains no proof.</p>
-        <p><b>Spreadsheet or ZIP.</b> The proof, if included, is stored in the original PNG saved beside the export. Choose that image first, then the export. A photo of the QR code can only help match the file.</p>
-      </details>
-      <details>
-        <summary>How does it work?</summary>
-        <p>The calculation runs in a virtual machine that proves every step without revealing its data. It needs no server. The proof names the program that ran, and our release key signs the programs we approve:</p>
-        <code>SHA256:UzYeHzOEIbanmYDAylIaGhI6dGFvhNOkszPXwUgzo9M</code>
-        <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> for this. It is new and has not been audited yet. <a href="https://github.com/bitcoinaustria/kassiber/blob/main/docs/reference/kassiber-proof.md">Read the details</a>.</p>
-      </details>
-      <details>
-        <summary>How do I use the offline verifier?</summary>
-        <p>Save the verifier as an HTML file. Disconnect from the internet, open the saved file in your browser and choose the original PDF.</p>
-      </details>
-      <details>
-        <summary>Who sees my file?</summary>
-        <p>This page reads the file on your device without uploading or saving a copy. The downloadable verifier includes the checking program and blocks network connections.</p>
-      </details>
+    <section class="explanation" aria-labelledby="scope">
+      <div>
+        <h2 class="display" id="scope">What gets checked?</h2>
+        <p>The verifier checks the zero-knowledge proof and whether it belongs to this file. It can’t tell you who sent the report or whether the original records were accurate and complete.</p>
+        <p>Kassiber Proof is experimental and unaudited.</p>
+        <a class="learn" href="/proof">How Kassiber Proof works <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="faq">
+        <details>
+          <summary>Which figures can I verify?</summary>
+          <p><b>Tax reports.</b> Compare the verified annual totals or form amounts with the report. The browser doesn’t compare individual printed rows. A separate desktop check for financial rows and tax schedules in version 2 PDFs is in development.</p>
+          <p><b>Source of funds.</b> Check the deposit amount and how many confirmed transactions led to it. The verifier lists gaps and links supplied by the holder separately. A wallet signature alone can’t establish continuous ownership.</p>
+        </details>
+        <details>
+          <summary>Do I need the QR code?</summary>
+          <p><b>PDF.</b> Open the original file directly. If it includes a proof, the proof is inside. A printed QR code opens the verifier and lets you match the file to the code, but carries no proof.</p>
+          <p><b>Spreadsheet, ZIP or folder.</b> Choose the original QR image saved alongside the export, then choose the export. Only the original PNG can carry the proof. A photo can help match the file.</p>
+        </details>
+        <details>
+          <summary>How can I verify a report offline?</summary>
+          <p><b>Browser.</b> Save the offline verifier as an HTML file. Disconnect, open the saved file and choose your report. It blocks network connections.</p>
+          <p id="app-steps"><b>Desktop app.</b> On the Welcome screen or in Reports, select <strong>Verify report offline</strong> and choose the original PDF. No book needed.</p>
+        </details>
+        <details>
+          <summary>How do I know which program ran?</summary>
+          <p>The proof identifies the program. The open-source verifier uses <a href="https://github.com/a16z/jolt">Jolt</a> to check its execution, then checks whether Kassiber approved that program with its release key.</p>
+          <p>Release key fingerprint</p>
+          <code>SHA256:UzYeHzOEIbanmYDAylIaGhI6dGFvhNOkszPXwUgzo9M</code>
+          <p><a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical overview ↗</a></p>
+        </details>
       </div>
     </section>
   </article>
@@ -98,52 +108,13 @@ import Layout from "../layouts/Layout.astro";
 
 <script>
   import "../lib/kassiber-verify/check";
+  import { paintTrail } from "../lib/kassiber-verify/stage";
+  paintTrail(document.querySelector<HTMLCanvasElement>("#trail")!);
 </script>
 
 <style>
-  .verify { position:relative; margin:clamp(24px, 5vw, 64px) 0 48px; }
-  header, .tool, .explanation { width:min(100% - 36px, 760px); margin-inline:auto; }
-  header, .explanation { text-align:center; }
-  [hidden] { display:none !important; }
-  h1 { font-size:clamp(40px, 6.4vw, 76px); }
-  h2 { font-size:20px; letter-spacing:-.025em; font-weight:500; }
-  p { color:var(--fg-muted); line-height:1.6; margin-top:10px; }
-  header p { font-size:17px; margin:18px auto 0; text-wrap:balance; }
-
-  /* The report falls into the hole: the picture is the place to drop it. */
-  .stage { --cell:3px; position:relative; }
-  #hole { position:absolute; top:0; left:50%; translate:-50% 0; width:min(100%, 420 * var(--cell)); height:calc(104 * var(--cell)); image-rendering:pixelated; pointer-events:none; }
-  .tool { position:relative; display:flex; flex-direction:column; gap:20px; }
-  .tool[data-state="start"], .tool[data-state="file"] { gap:0; }
-  #clear, #example { color:var(--accent-soft); font-size:15px; padding:5px 0; }
-  #clear { align-self:center; }
-  .offline { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:0 24px; margin:12px auto 16px; }
-  #app-help, .offline :global(#local-copy) { display:inline-flex; align-items:center; gap:7px; min-height:44px; font-size:15px; font-weight:500; }
-  #app-help { color:var(--accent-soft); gap:4px; }
-  #app-help:hover, #app-help[aria-expanded="true"], #app-steps strong { color:var(--fg); }
-  #app-help[aria-expanded="true"] svg { transform:rotate(180deg); }
-  #app-steps { font-size:15px; max-width:48ch; margin:0 auto 20px; }
-  .offline :global(#local-copy) { color:var(--ok); }
-  .tool[data-state="file"] #hint { max-width:54ch; }
-  #clear:hover, #example:hover { color:var(--fg); }
-  .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin-top:20px; }
-  .tool[data-state="done"] #download { display:none; }
-  button:disabled { opacity:.6; cursor:wait; }
-  #drop, #busy { box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; padding:calc(98 * var(--cell)) 16px 14px; text-align:center; border:1px dashed transparent; border-radius:var(--radius-lg); transition:border-color .2s; }
-  #drop.active { border-color:var(--accent); }
-  #prompt, #doing { font-size:clamp(22px, 3vw, 28px); line-height:1.2; color:var(--fg); margin:0; }
-  #hint { max-width:52ch; margin:8px auto 0; font-size:15px; text-wrap:balance; }
-  #hint[data-wrong] { color:var(--warn); }
-  #busy .btn { margin-top:20px; }
-
-  /* The answer takes the place of the question. */
-  .verify:has(.tool[data-state="done"]) header { display:none; }
-  .tool[data-state="done"] { padding-top:calc(76 * var(--cell)); max-width:680px; }
-  #result { padding:clamp(18px, 3.4vw, 30px); border-radius:var(--radius-lg); }
-
   /* The verdict first, then one row for each thing the proof says. */
-  #verdict { font-size:clamp(26px, 4vw, 34px); line-height:1.15; letter-spacing:-.035em; text-wrap:balance; }
-  #verdict { scroll-margin-top:100px; outline:none; }
+  #verdict { font-weight:400; font-size:clamp(30px, 4vw, 44px); line-height:1.15; letter-spacing:-.035em; text-wrap:balance; outline:none; }
   #result[data-ok="false"] #verdict { color:var(--warn); }
   #facts { list-style:none; margin:22px 0 0; padding:0; }
   #facts:empty { display:none; }
@@ -158,47 +129,157 @@ import Layout from "../layouts/Layout.astro";
   #facts :global(th) { color:var(--fg-dim); font-size:13px; }
   #facts :global(th:first-child) { text-align:left; padding-left:0; }
   #facts :global(tr.total td) { border-top:1px solid var(--border); }
-  #note { font-size:16px; }
+  #note { font-size:16px; max-width:62ch; }
   #note:empty { display:none; }
+  #sample {
+    display:block; width:fit-content; padding-block:6px; font-size:15px;
+    color:#cdcbc8; text-decoration:underline; text-underline-offset:.2em;
+  }
+  #sample:hover { color:var(--fg); }
   #details { margin-top:6px; }
   #details summary { padding:12px 0; font-size:14px; color:var(--fg-muted); }
   #raw { margin:0; max-height:18rem; overflow:auto; font:12px/1.6 var(--font-mono); color:var(--fg-dim); white-space:pre-wrap; overflow-wrap:anywhere; }
 
-  /* With an answer on the page, the next file is a single row. */
-  .tool[data-state="done"] #drop { flex-flow:row wrap; min-height:0; gap:8px 20px; padding:14px 18px; text-align:left; border-color:var(--border-strong); background:rgb(10 10 10 / .82); }
-  .tool[data-state="done"] #hint { display:none; }
-  .tool[data-state="done"] #prompt { flex:1 1 12ch; font-size:16px; }
-  .tool[data-state="done"] .actions { margin:0; }
-
-  .explanation { margin-top:clamp(88px,11vw,150px); }
-  .explanation h2 { font-size:clamp(32px,4.2vw,52px); }
-  .explanation > p { max-width:48ch; margin:20px auto 32px; text-wrap:pretty; }
-  .faq { padding:4px clamp(16px,3vw,26px); text-align:left; }
-  .faq details + details { border-top:1px solid var(--border); }
-  summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:18px; padding:22px 2px; font-size:16px; font-weight:500; }
+  [hidden] { display: none !important; }
+  .verify {
+    width: min(100% - 64px, 960px);
+    margin: clamp(36px, 6vh, 80px) auto 48px;
+    color: var(--fg);
+  }
+  header, .offline { text-align: center; }
+  h1 { font-size: clamp(42px, 6vw, 72px); }
+  h2 { font-size: 20px; letter-spacing: -.025em; font-weight: 500; }
+  p { color: #bfbdb9; line-height: 1.6; margin-top: 12px; text-wrap: pretty; }
+  header p { font-size: clamp(16px, 1.65vw, 19px); margin-top: 16px; text-wrap: balance; }
+  .tool { scroll-margin-top: 16px; max-width: 840px; margin: clamp(30px, 5vh, 56px) auto 0; text-align: center; }
+  .frame {
+    --art-height: clamp(150px, 22vh, 210px);
+    --edge: var(--border-strong);
+    position: relative;
+    border: 1px solid var(--edge);
+    background: linear-gradient(180deg, #ffffff02, #ffffff05 55%, #ffffff02);
+  }
+  .frame::before, .frame::after {
+    content: "";
+    position: absolute;
+    width: 15px;
+    top: -8px;
+    bottom: -8px;
+    pointer-events: none;
+    color: #ffffff70;
+    background:
+      linear-gradient(currentColor 0 0) 50% 0 / 1px 15px,
+      linear-gradient(currentColor 0 0) 50% 100% / 1px 15px,
+      linear-gradient(currentColor 0 0) 0 7px / 15px 1px,
+      linear-gradient(currentColor 0 0) 0 calc(100% - 7px) / 15px 1px;
+    background-repeat: no-repeat;
+  }
+  .frame::before { left: -8px; }
+  .frame::after { right: -8px; }
+  .tool.active .frame { --edge: var(--accent-soft); background: #ff92200a; }
+  .tool.active .frame::before, .tool.active .frame::after { color: var(--accent-soft); }
+  .art {
+    position: absolute; inset: 0 0 auto; pointer-events: none;
+    display: grid; place-items: center; height: var(--art-height);
+    background: radial-gradient(ellipse 42% 60% at 43% 50%, #65bbff12, transparent),
+                radial-gradient(ellipse 40% 56% at 61% 50%, #ff8a1915, transparent);
+  }
+  .art canvas { position: absolute; width: 100%; height: 100%; }
+  .art svg { position: relative; filter: drop-shadow(-8px 0 16px #71c0ff32) drop-shadow(8px 0 16px #ff831638); }
+  [data-state="busy"] .art::after {
+    content: ""; position: absolute; width: 92px; height: 2px;
+    background: linear-gradient(90deg, transparent, #ffbf78 10%, white, #ffbf78 90%, transparent);
+    box-shadow: 0 0 14px #ff8a29;
+    animation: scan 1.25s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-state="busy"] .art::after { animation: none; }
+  }
+  @keyframes scan { from { transform: translateY(-42px); } to { transform: translateY(42px); } }
+  #drop, #busy { padding: var(--art-height) 20px clamp(32px, 5vh, 48px); }
+  #prompt, #doing { font-size: clamp(24px, 3vw, 32px); line-height: 1.18; letter-spacing: -.035em; font-weight: 400; color: var(--fg); margin: 0; text-wrap: balance; }
+  #hint { margin: 10px auto 0; max-width: 60ch; font-size: 15px; text-wrap: balance; }
+  #hint[data-wrong] { color: var(--warn); }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+  .btn { min-height: 44px; padding-inline: 21px; font-size: 15px; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #busy { min-height: calc(var(--art-height) + 205px); }
+  #doing { max-width: 30ch; margin-inline: auto; font-size: 24px; }
+  #cancel { margin-top: 24px; }
+  #clear, #download, .offline :global(#local-copy) {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; color: #cdcbc8;
+  }
+  #clear { margin-top: 12px; color: var(--accent-soft); }
+  .offline { margin-top: 12px; }
+  .offline :global(#local-copy) { color: var(--ok); }
+  #download:hover { color: var(--accent-soft); }
+  .tool:not([data-state="start"]) + .offline,
+  .verify:has([data-state="done"]) header,
+  [data-state="done"] .frame { display: none; }
+  [data-state="done"] { text-align: left; max-width: 720px; margin-top: 0; }
+  [data-state="done"].active { outline: 1px dashed var(--accent); outline-offset: 6px; }
+  [data-state="done"] #clear { margin-top: 16px; }
+  #clear:hover { text-decoration: underline; text-underline-offset: .23em; }
+  #result { border-bottom: 1px solid var(--border); padding-bottom: 16px; overflow-wrap: anywhere; }
+  #facts :global(li) { overflow-x: auto; }
+  #facts :global(tr:last-child td) { color: var(--accent-soft); }
+  #facts :global(tr.total td) { padding-top: 10px; }
+  .explanation {
+    display: grid; grid-template-columns: 1fr 1.15fr; align-items: start;
+    gap: clamp(48px, 7vw, 96px); margin: clamp(80px, 9vw, 132px) auto 0;
+  }
+  .explanation h2 { font-size: clamp(32px, 3.8vw, 44px); text-wrap: balance; }
+  .explanation p { margin-top: 18px; }
+  .explanation a { color: var(--accent-soft); text-underline-offset: .23em; }
+  .explanation a:hover { text-decoration: underline; }
+  .learn { display: inline-block; margin-top: 20px; }
+  .faq details { border-top: 1px solid var(--border); }
+  .faq details:last-child { border-bottom: 1px solid var(--border); }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 20px 0; font-size: 16px; font-weight: 500; }
   summary::-webkit-details-marker { display:none; }
-  summary::after { content:""; flex:none; width:11px; height:11px; background:linear-gradient(currentColor,currentColor) center / 11px 1.5px no-repeat, linear-gradient(currentColor,currentColor) center / 1.5px 11px no-repeat; color:var(--fg-dim); transition:transform .35s var(--ease-out); }
-  details[open] summary::after { transform:rotate(45deg); color:var(--accent); }
-  .faq p { margin:0 0 14px; max-width:64ch; font-size:15px; }
-  .faq b { color:var(--fg); font-weight:500; }
-  .faq a { color:var(--accent-soft); }
-  .faq code { display:block; margin-bottom:14px; font:13px var(--font-mono); overflow-wrap:anywhere; }
-  .faq details > :last-child:not(summary) { margin-bottom:22px; }
-  @media(max-height:820px) {
-    .verify { margin-top:24px; }
-    h1 { font-size:clamp(40px, 6.4vw, 60px); }
+  summary::after {
+    content: ""; flex: none; width: 12px; height: 12px;
+    background:
+      linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+    transition: transform .35s var(--ease-out);
   }
-  @media(max-width:520px) {
-    .stage { --cell:2px; }
-    .actions:has(#download) { flex-direction:column; width:min(100%, 300px); gap:10px; }
-    .actions .btn { min-height:44px; white-space:normal; }
-    .tool[data-state="done"] .actions { width:auto; }
-    .offline { column-gap:16px; margin:8px auto 12px; }
-    #app-help, .offline :global(#local-copy) { font-size:14px; }
-    header p { font-size:16px; margin-top:14px; }
-    header, .tool, .explanation { width:calc(100% - 24px); }
-    #facts :global(table) { font-size:13px; }
-    #facts :global(td), #facts :global(th) { padding-left:6px; }
+  summary:hover, details[open] summary { color: var(--accent-soft); }
+  details[open] summary::after { transform: rotate(45deg); }
+  .faq p { margin: 0 0 14px; font-size: 15px; }
+  .faq b { color: var(--fg); font-weight: 500; }
+  .faq code { display: block; margin-bottom: 14px; font: 13px var(--font-mono); overflow-wrap: anywhere; }
+  .faq details > :last-child { margin-bottom: 22px; }
+  @media(max-width: 820px) {
+    .explanation { max-width: 590px; grid-template-columns: minmax(0, 1fr); gap: 36px; }
   }
-  @media(max-height:720px) { .stage { --cell:2px; } }
+  @media(max-width: 540px) {
+    .verify { width: calc(100% - 40px); margin-top: 36px; }
+    .frame { --art-height: clamp(104px, 45vh - 150px, 150px); }
+    .art svg { width: 68px; }
+    #drop, #busy { padding: var(--art-height) 14px 30px; }
+    .actions { gap: 10px; }
+    .actions .btn { font-size: 14px; padding-inline: 14px; }
+    .explanation { margin-top: 58px; }
+    #facts :global(li) { padding-left: 26px; }
+    #facts :global(li)::before { left: 0; }
+    #facts :global(table) { font-size: 13px; }
+    #facts :global(td), #facts :global(th) { padding-left: 6px; }
+  }
+  @media(max-width: 360px) {
+    .actions .btn { padding-inline: 10px; }
+    .actions svg, #example span { display: none; }
+    .actions { margin-top: 16px; }
+  }
+  @media(min-width: 541px) and (max-height: 540px) {
+    .verify { margin-top: 14px; }
+    h1 { font-size: 36px; }
+    header p { margin-top: 8px; }
+    .tool { margin-top: 18px; }
+    .art { width: 28%; height: 100%; }
+    #drop, #busy { min-height: 0; padding: 20px 14px 20px 28%; }
+    #prompt, #doing { font-size: 22px; }
+    .actions { margin-top: 16px; }
+    .actions .btn { padding-inline: 14px; }
+  }
 </style>
