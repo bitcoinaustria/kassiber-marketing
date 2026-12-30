@@ -1,14 +1,14 @@
 ---
-import { GITHUB_REPOSITORY_URL } from "../lib/site";
 const stages = [
-  ["Choose one deposit", "Ask what evidence the exchange will accept. Select the deposit and include a proof in your source-of-funds report."],
-  ["Prove it on your device", "Kassiber checks the payments against Bitcoin blocks. For the date check, each wallet on the path must also sign a message."],
-  ["Share the report", "Preview the PDF first. Everything printed in it is visible. The exchange can verify the proof offline without access to your wallets."],
+  ["Private records", "The holder’s device gathers the payment history and wallet signatures."],
+  ["The rule", "Kassiber checks the signatures and traces each payment against Bitcoin blocks to test the cutoff date."],
+  ["Independent verification", "The exchange can check the proof without access to the holder’s wallets."],
 ];
 ---
 
 <section aria-labelledby="journey" class="journey">
-  <h2 class="display" id="journey">How Kassiber makes a proof</h2>
+  <h2 class="display" id="journey">How a zero-knowledge proof works</h2>
+  <p class="intro">Anyone can check that a calculation followed the stated rules while the underlying records stay private.</p>
   <canvas class="flow" aria-hidden="true"></canvas>
   <ol>
     {stages.map(([title, body]) => (
@@ -19,7 +19,7 @@ const stages = [
     ))}
   </ol>
   <details>
-    <summary>What does the exchange actually learn?</summary>
+    <summary>What does the exchange learn about a deposit?</summary>
     <div>
       <p>The proof identifies the deposit, its output and amount, how many confirmed transactions led to it and how many starting payments there were. Earlier transaction IDs, addresses and amounts stay out of the proof. Anyone can still follow the deposit on the public blockchain.</p>
       <p>A payment through a broker may leave a gap. The verifier counts links you supplied separately from confirmed spends and flags untraced inputs. Either rules out the cutoff claim.</p>
@@ -27,16 +27,15 @@ const stages = [
     </div>
   </details>
   <details>
-    <summary>What makes this zero knowledge?</summary>
+    <summary>How can a verifier check a calculation without the inputs?</summary>
     <div>
-      <p>The verifier can check that a program ran correctly without seeing its private inputs. For a deposit, the program follows the outputs each transaction spends and checks that the transactions appear in Bitcoin blocks.</p>
-      <p><a href="https://github.com/a16z/jolt">Jolt</a> produces a proof of that execution. It uses lattice commitments from <a href="https://github.com/LayerZero-Labs/akita">Akita</a> to bind the intermediate values without disclosing them. No trusted setup is needed.</p>
+      <p>As the program runs on the holder’s device, the proof system makes cryptographic commitments. These fix the values used in the calculation without revealing them. The verifier checks mathematical relationships between those commitments, the program’s instructions and the public result.</p>
+      <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> to prove the execution and <a href="https://github.com/LayerZero-Labs/akita">Akita</a> for the lattice commitments. No trusted setup is needed.</p>
       <p>The verifier checks that the proof belongs to the file and reports separately whether Kassiber approved the program. It can’t tell who sent the file or whether they included every wallet. Kassiber Proof is experimental and unaudited.</p>
-      <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical details</a>
     </div>
   </details>
   <details>
-    <summary>Does anything leave my computer?</summary>
+    <summary>What information leaves the device?</summary>
     <div>
       <p>When creating a deposit proof, Kassiber may request missing Bitcoin data from your wallet’s Electrum server. That server can see those requests. Use your own server to keep them private.</p>
       <p>Verification runs locally. You can <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">download the offline verifier</a> and disconnect before opening the original PDF. The proof is inside the file. The QR code just opens the verifier.</p>
@@ -53,6 +52,14 @@ const stages = [
 <style>
   section { padding-top: clamp(80px, 10vw, 150px); }
   h2 { font-size: clamp(36px, 4vw, 56px); text-align: center; text-wrap: balance; }
+  .intro {
+    max-width: 62ch;
+    margin: 22px auto 0;
+    font-size: clamp(17px, 1.55vw, 20px);
+    text-align: center;
+    text-wrap: balance;
+    color: #d6d3cf;
+  }
   .flow { display: block; width: 100%; height: clamp(132px, 22vw, 270px); }
   ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 42px; text-align: center; }
   li { padding-inline: 16px; }
@@ -66,7 +73,6 @@ const stages = [
   details[open] summary::before { transform: rotate(45deg); }
   details > div { max-width: 75ch; padding: 0 0 24px 25px; }
   a { text-decoration: underline; text-underline-offset: .2em; color: var(--accent-soft); }
-  p + a { display: inline-block; margin-top: 15px; }
   @media (max-width: 840px) {
     ol { text-align: left; grid-template-columns: 1fr; gap: 24px; padding-left: 24px; border-left: 1px solid #fe912d5c; }
     li { padding-inline: 0; }

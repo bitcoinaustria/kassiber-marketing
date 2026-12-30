@@ -3,34 +3,28 @@ import Layout from "../layouts/Layout.astro";
 import ProofSky from "../components/ProofSky.astro";
 import ProofJourney from "../components/ProofJourney.astro";
 import ProofEvidence from "../components/ProofEvidence.astro";
-import example from "../lib/kassiber-verify/example.pdf?url";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
 ---
 
 <Layout
   pageClass="page-proof"
   title="Kassiber Proof · Zero-knowledge proofs for Bitcoin"
-  description="Let an exchange check a Bitcoin deposit or an accountant verify a gain without handing over your wallet history. Try a zero-knowledge proof on your own device."
+  description="Explore Kassiber’s proposal for an open Bitcoin proof standard. See what a zero-knowledge proof reveals and verify a sample calculation on your device."
 >
   <article>
     <ProofSky />
     <div class="container" id="inside">
       <ProofJourney />
       <ProofEvidence />
-      <section class="check" aria-labelledby="check-title">
-        <h2 class="display" id="check-title">Check the €4,000 gain yourself.</h2>
-        <p>
-          Verify the calculation from the four example sales in your browser.
-          Compare the result with page 5 of the sample PDF. The proof leaves
-          out the trades, but the PDF lists them on page 2.
-        </p>
-        <div class="actions">
-          <a class="btn btn-primary btn-lg" href="/verify/#sample-report">Verify the example <span aria-hidden="true">→</span></a>
-          <a href={example} download="Kassiber-sample.pdf">Download sample PDF <span aria-hidden="true">↓</span></a>
-        </div>
+      <section class="standard" aria-labelledby="standard">
+        <h2 class="display" id="standard">Towards an open proof standard for Bitcoin</h2>
+        <p>We want any wallet to create a proof that any exchange can verify. A shared standard would define which records a proof covers, which rules it checks and what it reveals.</p>
+        <p>Regulators could specify when a proof is enough. An exchange could then check a cutoff date without collecting a holder’s payment history.</p>
+        <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read how Kassiber Proof works today <span aria-hidden="true">↗</span></a>
       </section>
       <section class="vision" id="vision">
         <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
-        <p>If you run an exchange, ask for the specific fact you need and accept a proof when it answers your question. We’re working toward an open standard any wallet can use.</p>
+        <p>When asked, reveal only what the question requires.</p>
       </section>
     </div>
   </article>
@@ -47,9 +41,9 @@ import example from "../lib/kassiber-verify/example.pdf?url";
     margin: 24px auto 0;
     text-wrap: balance;
   }
-  .actions { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 20px 28px; margin-top: 30px; }
-  a:not(.btn) { color: var(--accent-soft); text-underline-offset: .23em; }
-  a:not(.btn):hover, p a { text-decoration: underline; }
+  .standard h2 { margin: auto; max-width: 24ch; }
+  .standard a { display: inline-block; margin-top: 26px; color: var(--accent-soft); text-underline-offset: .23em; }
+  .standard a:hover { text-decoration: underline; }
   .vision { position: relative; z-index: 1; margin: clamp(134px, 17vw, 255px) auto -80px; }
   .vision h2 { margin: auto; max-width: 24ch; font-size: clamp(38px, 5vw, 70px); }
   :global(.page-proof .footer-sky) { --rim: 45%; }
@@ -64,6 +58,5 @@ import example from "../lib/kassiber-verify/example.pdf?url";
   @media (max-width: 760px) {
     .container { padding-inline: 22px; }
     .vision { margin-bottom: -38px; }
-    .actions { flex-direction: column; }
   }
 </style>

@@ -1,145 +1,122 @@
 ---
-const wallets = [
-  ["First wallet", "Message signed"],
-  ["Retired wallet", "Watch‑only match"],
-  ["Multisig vault", "2 of 3 signed"],
+import example from "../lib/kassiber-verify/example.pdf?url";
+
+// Each strand represents €1,000 of the sample's proceeds.
+const strands = Array.from({ length: 14 }, (_, i) => {
+  const cost = i < 10;
+  const offset = cost ? i - 4.5 : i - 11.5;
+  const end = cost ? 120 : 360;
+  return {
+    cost,
+    path: `M240 12 C240 ${112 + offset * 10} ${end} ${60 + offset * 10} ${end} 160`,
+  };
+});
+
+// Two offsetting differences in an illustrative copy of the sample report.
+const comparison = [
+  ["12 Feb", "−€500", "−€500"],
+  ["8 May", "+€2,400", "+€2,150"],
+  ["19 Jul", "+€850", "+€1,100"],
+  ["3 Oct", "+€1,250", "+€1,250"],
+  ["Gain", "€4,000", "€4,000"],
 ];
 ---
-<section class="evidence" aria-labelledby="history">
+<section class="evidence" aria-labelledby="calculation">
   <div class="copy">
-    <h2 class="display" id="history">What if you’ve lost an old key?</h2>
-    <p>You can sign with your first wallet and your current vault. A watch-only copy of the wallet in between can’t sign, so you can’t prove the cutoff date.</p>
-    <p>We’re building a way to verify signatures at both ends and match the middle wallet without sharing its public keys. That still can’t prove continuous ownership.</p>
-  </div>
-  <div class="experiment">
-    <ol aria-label="Example wallets on your device">
-      {wallets.map(([name, fact], index) => (
-        <li>
-          <div class="node" aria-hidden="true">
-            <svg viewBox="0 0 90 90" fill="none" stroke="currentColor">
-              {index === 0 ? <>
-                <path d="M37 47a12 12 0 1 1 6 6L31 65h-7v-8z" />
-                <circle cx="51" cy="39" r="3" />
-              </> : index === 1 ? <>
-                <path d="M23 45q22-32 44 0-22 32-44 0Z" />
-                <circle cx="45" cy="45" r="9" />
-                <circle cx="45" cy="45" r="3" fill="currentColor"/>
-              </> : <>
-                <path d="M45 25 25 58h40Z" opacity=".55"/>
-                <circle cx="45" cy="25" r="6" fill="currentColor" />
-                <circle class="second" cx="25" cy="58" r="6" />
-                <circle cx="65" cy="58" r="6" fill="#12110f" />
-              </>}
-            </svg>
-          </div>
-          <b>{name}</b>
-          <span>{fact}</span>
-        </li>
-      ))}
-    </ol>
-    <div class="finding" aria-live="polite">
-      <strong>Signatures verified at both ends</strong>
-      <p>The middle wallet matches. Its key didn’t sign.</p>
+    <h2 class="display" id="calculation">Verify a €4,000 gain.</h2>
+    <p>Four bitcoin sales brought in €14,000. Counting the oldest purchases first (FIFO) gives a cost of €10,000. Check the calculation in your browser.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/verify/#sample-report">Verify the example <span aria-hidden="true">→</span></a>
+      <a href={example} download="Kassiber-sample.pdf">Download sample PDF <span aria-hidden="true">↓</span></a>
     </div>
-    <button class="btn btn-ghost" hidden>Remove one vault signature</button>
   </div>
+  <figure>
+    <div class="proceeds">2025 sales proceeds<b>€14,000</b></div>
+    <svg viewBox="0 0 480 172" fill="none" aria-hidden="true">
+      {strands.map(({ cost, path }, i) => (
+        <g class={cost ? "cost" : "gain"}>
+          <path d={path} stroke="currentColor" opacity=".14" />
+          <path d={path} stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-dasharray={`0.1 ${5 + i % 4}`} stroke-dashoffset={i * 3} />
+        </g>
+      ))}
+      <circle cx="240" cy="12" r="4" />
+      <circle class="cost" cx="120" cy="160" r="4" />
+      <circle class="gain" cx="360" cy="160" r="4" />
+    </svg>
+    <div class="cost">Purchase cost<b>€10,000</b></div>
+    <div class="gain">Realized gain<b>€4,000</b></div>
+    <figcaption>The proof omits individual sales. The sample PDF lists them on page 2.</figcaption>
+  </figure>
 </section>
 <section class="tax" aria-labelledby="rows">
   <div class="copy">
-    <h2 class="display" id="rows">Two errors can cancel out.</h2>
-    <p>Your accountant can verify the €4,000 gain without access to your books. Move €250 from one sale to another and the total still looks right.</p>
-    <p>We’re adding a desktop check that compares each covered row in the PDF with the proven calculation. It can catch those two errors, but it can’t tell if you left out a wallet.</p>
+    <h2 class="display" id="rows">Two errors. One correct total.</h2>
+    <p>May is €250 too low. July is €250 too high. We’re developing a desktop check that compares each covered row in the PDF with the proven calculation.</p>
+    <p>Neither check proves the source records are accurate or complete.</p>
   </div>
-  <div class="experiment">
-    <table aria-label="Illustrative annual gain in euros">
-      <thead><tr><th>Sale</th><th>Calculated</th><th>Printed</th></tr></thead>
-      <tbody>
-        {["−€500","+€2,400","+€850","+€1,250"].map((amount, i) => (
-          <tr><th>{["12 Feb","8 May","19 Jul","3 Oct"][i]}</th><td>{amount}</td><td>{amount}</td></tr>
-        ))}
-      </tbody>
-      <tfoot><tr><th>Gain</th><td>€4,000</td><td>€4,000</td></tr></tfoot>
-    </table>
-    <div class="finding" role="status"><strong>All four figures match</strong></div>
-    <button class="btn btn-ghost" hidden>Move €250 between two sales</button>
-  </div>
+  <table aria-label="Illustration of the separate row comparison for version 2 reports">
+    <thead><tr><th>Sale</th><th>Calculated</th><th>Printed</th><th aria-label="Comparison"></th></tr></thead>
+    <tbody>
+      {comparison.map(([label, calculated, printed]) => (
+        <tr class:list={{ mismatch: calculated !== printed }}>
+          <th scope="row">{label}</th>
+          <td>{calculated}</td>
+          <td>{printed}</td>
+          <td>
+            <svg viewBox="0 0 24 24" role="img" aria-label={calculated === printed ? "Matches" : "Differs"}>
+              <circle cx="12" cy="12" r="10" stroke-opacity=".55" fill="currentColor" fill-opacity=".08" />
+              <path d={calculated === printed ? "m7.5 12 3 3 6-6" : "m9 9 6 6m0-6-6 6"} />
+            </svg>
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 </section>
-<script>
-  const evidence = document.querySelector<HTMLElement>(".evidence")!;
-  const toggle = evidence.querySelector("button")!;
-  toggle.hidden = false;
-  toggle.addEventListener("click", () => {
-    const partial = evidence.classList.toggle("partial");
-    evidence.querySelector("li:last-child span")!.textContent = partial ? "1 of 3 signed" : "2 of 3 signed";
-    evidence.querySelector("strong")!.textContent = partial ? "Vault threshold unmet" : "Signatures verified at both ends";
-    evidence.querySelector(".finding p")!.textContent = partial
-      ? "One signature supports the match. The vault requires two."
-      : "The middle wallet matches. Its key didn’t sign.";
-    toggle.textContent = partial ? "Restore the second signature" : "Remove one vault signature";
-  });
-
-  const tax = document.querySelector<HTMLElement>(".tax")!;
-  const move = tax.querySelector("button")!;
-  move.hidden = false;
-  move.addEventListener("click", () => {
-    const changed = tax.classList.toggle("changed");
-    const rows = tax.querySelectorAll("tbody tr");
-    for (const [i, amount] of [[1, "+€2,150"], [2, "+€1,100"]] as const) {
-      rows[i].lastElementChild!.textContent = changed ? amount : rows[i].children[1].textContent;
-    }
-    tax.querySelector("strong")!.textContent = changed ? "Same gain. Two rows differ." : "All four figures match";
-    move.textContent = changed ? "Restore the printed figures" : "Move €250 between two sales";
-  });
-</script>
 <style>
   section { display: grid; align-items: center; grid-template-columns: 1fr 1.24fr; gap: clamp(40px,7vw,100px); margin-block: clamp(100px,13vw,195px); }
   .tax { grid-template-columns: 1.15fr 1fr; }
-  .tax .copy { order: 1; }
+  table { grid-area: 1 / 1; width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; font-size: clamp(16px,1.55vw,20px); }
   h2 { font-size: clamp(38px,4.5vw,62px); margin-bottom: 26px; text-wrap: balance; }
   p { color: #bfbdb9; font-size: clamp(16px,1.42vw,18px); line-height: 1.58; text-wrap: pretty; }
   p + p { margin-top: 16px; }
-  .experiment { text-align: center; }
-  ol { list-style: none; display: grid; grid-template-columns: repeat(3,1fr); position: relative; }
-  ol::before { content:""; position: absolute; top: 45px; left: 16.66%; width: 66.66%; height: 1px; background: linear-gradient(90deg,#ff9941,#9fd6ff,#ff9941); }
-  li { position: relative; }
-  .node {
-    border: 1px solid #ffbc715c; color: #ffc27c; border-radius: 50%; width: 90px; height: 90px; margin: auto;
-    background: radial-gradient(circle,#3e240d,#0c0b09 69%); box-shadow: 0 0 0 6px #ffbf6b0d, 0 0 42px #ff81051c;
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 28px; }
+  a[download] { color: var(--accent-soft); font-size: 15px; text-underline-offset: .23em; }
+  a[download]:hover { text-decoration: underline; }
+
+  figure {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 520px);
+    margin: auto;
+    text-align: center;
+    font-size: clamp(15px,1.35vw,18px);
+    color: #d6d3cf;
   }
-  li:nth-child(2) .node, .partial li:last-child .node {
-    color: #a7deff; border: 1px dashed #9edbff91; background: radial-gradient(circle,#132739,#0b0c0f 69%);
-    box-shadow: 0 0 0 6px #95ceff0d, 0 0 42px #71c1ff1c;
-  }
-  .node svg { display: block; width: 100%; stroke-width: 1.8; filter: drop-shadow(0 0 7px currentColor); }
-  .second { fill: currentColor; }
-  .partial .second { fill: #141d29; }
-  li b { display: block; margin: 22px 0 4px; font-size: clamp(15px,1.4vw,18px); font-weight: 500; letter-spacing: -.025em; }
-  li span { display: block; color: #bebcb9; font-size: 14px; text-wrap: balance; }
-  .finding { margin: 38px auto 18px; }
-  strong { font-weight: 400; font-size: clamp(18px,1.7vw,22px); letter-spacing: -.025em; color: var(--accent-soft); }
-  .finding p { font-size: 15px; margin-top: 4px; text-wrap: balance; }
-  .partial strong { color: #a7deff; }
-  button[hidden] { display: none; }
-  table { width: 100%; border-collapse: collapse; text-align: right; font-variant-numeric: tabular-nums; font-size: clamp(16px,1.55vw,20px); }
+  .proceeds, figure svg, figcaption { grid-column: 1 / -1; }
+  b { display: block; margin-top: 6px; color: var(--fg); font: 400 clamp(30px,3.8vw,52px)/1.1 var(--font-sans); letter-spacing: -.045em; }
+  .cost { color: #a7deff; }
+  .gain { color: var(--accent-soft); }
+  figure svg { width: 100%; margin: 12px auto; overflow: visible; }
+  figure circle { fill: white; filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 12px currentColor); }
+  figcaption { max-width: 44ch; margin: 28px auto 0; color: var(--fg-muted); font-size: 15px; text-wrap: balance; }
   th, td { padding: 11px 6px; border-bottom: 1px solid var(--border); font-weight: 400; }
   th:first-child { text-align: left; }
   th { color: var(--fg-muted); font-size: .86em; }
-  tfoot > tr > * { font-size: 1.24em; border-bottom: 0; color: var(--fg); }
-  .changed tbody tr:is(:nth-child(2),:nth-child(3)) td:last-child {
-    color: #ffb389; background: linear-gradient(90deg,transparent,#ff863515); box-shadow: inset -2px 0 #f99a65;
-  }
-  .tax .finding { margin-top: 20px; }
+  tbody tr:last-child > * { font-size: 1.24em; border-bottom: 0; color: var(--fg); padding-top: 18px; }
+  td:last-child { width: 12%; }
+  td svg { margin-left: auto; width: clamp(19px, 2vw, 24px); color: #a7deff; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .mismatch td:nth-child(3), .mismatch svg { color: var(--accent-soft); }
+  .mismatch td:nth-child(3) { background: linear-gradient(90deg, transparent, #ff92380e); }
+  .mismatch td:last-child { background: #ff92380e; }
   @media(max-width:900px){
     section,.tax { grid-template-columns: minmax(0,1fr); max-width: 590px; margin-inline: auto; }
-    .tax .copy { order: 0; }
+    table { grid-area: auto; }
   }
   @media(max-width:540px){
-    .node { width: 64px; height: 64px; }
-    ol::before { top: 32px; }
-    li b { max-width: 6.5ch; margin-inline: auto; line-height: 1.2; }
-    li span { font-size: 13px; padding-inline: 3px; }
-    .finding { margin-top: 28px; }
-    .finding p { min-height: 3.2em; }
-    button { font-size: 13px; padding-inline: 12px; }
+    .actions { gap: 16px; }
+    th, td { padding-inline: 3px; }
+    a[download] { font-size: 14px; }
   }
 </style>

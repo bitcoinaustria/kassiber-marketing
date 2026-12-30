@@ -189,25 +189,24 @@ try {
       await page(`${detail}.querySelector('summary').click()`);
     }
     await center(".evidence");
+    assert.deepEqual(await page('[...document.querySelectorAll(".evidence figure b")].map(el => el.innerText)'), ["€14,000", "€10,000", "€4,000"]);
+    assert.match(await read(".evidence"), /FIFO/);
     await shot("evidence-" + width);
-    await click(".evidence button");
-    assert.match(await read(".evidence"), /1 of 3 signed/);
-    assert.doesNotMatch(await read(".evidence"), /verified at both ends/);
-    assert(await fits(), "partial signatures fit");
-    await shot("partial-" + width);
-    await click(".evidence button");
-    assert.match(await read(".evidence"), /verified at both ends/);
     await center(".tax");
-    await click(".tax button");
-    assert.match(await read(".tax"), /Two rows differ/);
-    assert.equal(await page(`[...document.querySelectorAll("tfoot td")].every(cell => cell.innerText === "€4,000")`), true);
-    assert(await fits(), "changed rows fit");
+    assert.equal(await page('document.querySelector(".tax button")'), null);
+    const comparison = await page(`[...document.querySelectorAll(".tax tbody tr")].map(row =>
+      [row.cells[1].innerText, row.cells[2].innerText, row.querySelector("svg").getAttribute("aria-label")])`);
+    assert.deepEqual(comparison, [
+      ["−€500", "−€500", "Matches"],
+      ["+€2,400", "+€2,150", "Differs"],
+      ["+€850", "+€1,100", "Differs"],
+      ["+€1,250", "+€1,250", "Matches"],
+      ["€4,000", "€4,000", "Matches"],
+    ]);
     await shot("rows-" + width);
-    await click(".tax button");
-    assert.match(await read(".tax"), /All four figures match/);
-    await center(".check");
-    assert.match(await read(".check"), /€4,000/);
-    await shot("check-" + width);
+    await center(".standard");
+    assert.match(await read(".standard"), /open proof standard for Bitcoin/);
+    await shot("standard-" + width);
     await center(".vision");
     await page("document.querySelector('.footer-maker img').decode()");
     await shot("closing-" + width);
