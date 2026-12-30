@@ -32,7 +32,7 @@ const entries = [
     </div>
     <div class="compare">
       <div aria-live="polite">
-        <p class="before">An exchange asks one question. Did the payments behind this 0.25 BTC deposit arrive before March 2021?</p>
+        <p class="before">An exchange asks whether the payments behind this deposit arrived before March 2021.</p>
         <p class="after">The exchange can verify the answer offline. The proof leaves out earlier addresses, amounts and exact payment dates.</p>
       </div>
       <button class="btn btn-primary btn-lg" hidden>
@@ -40,6 +40,7 @@ const entries = [
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
       </button>
     </div>
+    <p class="status">Kassiber Proof is experimental and unaudited.</p>
   </div>
   <noscript>A zero-knowledge proof lets the recipient check the cutoff without a list of individual dates and addresses.</noscript>
 </header>
@@ -58,7 +59,7 @@ const entries = [
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: clamp(88px, 12svh, 142px) 0 clamp(28px,5svh,70px);
+    padding: clamp(84px, 11svh, 142px) 0 clamp(18px,3svh,48px);
     min-height: min(100svh, 1150px);
     isolation: isolate;
     overflow: hidden;
@@ -117,6 +118,7 @@ const entries = [
   .compare p { grid-area: 1/1; margin: auto; max-width: 62ch; font-size: clamp(16px,1.45vw,19px); color: #d5d2cd; text-wrap: balance; line-height: 1.5; }
   button { margin-top: 24px; min-width: 252px; }
   button[hidden] { display: none; }
+  .status { position: relative; margin: 14px 18px 0; color: var(--fg-muted); font-size: 14px; text-wrap: balance; }
   [data-view="proof"] svg { transform: rotate(180deg); }
   [data-view="wallet"] :is(.answer,.after), [data-view="proof"] :is(.entries,.before) { visibility: hidden; }
   @media(max-width: 760px) {
@@ -138,8 +140,12 @@ const entries = [
     .answer small { font-size: 11px; }
   }
   @media(max-height: 760px) {
-    .stage { padding-block: 82px 20px; }
+    .stage { padding-block: 82px 16px; }
+    .status { margin-top: 10px; font-size: 13px; }
     .map { height: clamp(278px,44svh,308px); }
     button { margin-top: 14px; }
+  }
+  @media(max-height: 665px) and (max-width: 400px) {
+    .map { height: 254px; }
   }
 </style>

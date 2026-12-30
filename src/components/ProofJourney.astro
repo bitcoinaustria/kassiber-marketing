@@ -1,14 +1,15 @@
 ---
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
 const stages = [
-  ["Private records", "The holder’s device gathers the payment history and wallet signatures."],
-  ["The rule", "Kassiber checks the signatures and traces each payment against Bitcoin blocks to test the cutoff date."],
-  ["Independent verification", "The exchange can check the proof without access to the holder’s wallets."],
+  ["Private records", "The holder selects the deposit. Each wallet on the path signs a message tied to that deposit."],
+  ["The rule", "On the holder’s device, a program checks the signatures, traces the payments through Bitcoin blocks and tests the cutoff date."],
+  ["Independent verification", "The exchange opens the PDF offline. The verifier checks the result, confirms the proof belongs to the file and shows whether Kassiber approved the program."],
 ];
 ---
 
 <section aria-labelledby="journey" class="journey">
   <h2 class="display" id="journey">How a zero-knowledge proof works</h2>
-  <p class="intro">Anyone can check that a calculation followed the stated rules while the underlying records stay private.</p>
+  <p class="intro">A zero-knowledge proof ties an answer to the exact program that produced it. Anyone can check that the program ran correctly without seeing its private inputs.</p>
   <canvas class="flow" aria-hidden="true"></canvas>
   <ol>
     {stages.map(([title, body]) => (
@@ -31,12 +32,15 @@ const stages = [
     <div>
       <p>As the program runs on the holder’s device, the proof system makes cryptographic commitments. These fix the values used in the calculation without revealing them. The verifier checks mathematical relationships between those commitments, the program’s instructions and the public result.</p>
       <p>Kassiber uses <a href="https://github.com/a16z/jolt">Jolt</a> to prove the execution and <a href="https://github.com/LayerZero-Labs/akita">Akita</a> for the lattice commitments. No trusted setup is needed.</p>
-      <p>The verifier checks that the proof belongs to the file and reports separately whether Kassiber approved the program. It can’t tell who sent the file or whether they included every wallet. Kassiber Proof is experimental and unaudited.</p>
+      <p>The program travels with the proof. Change the claimed result or attach the proof to another file and verification fails.</p>
+      <p>The verifier also checks the program against a list signed by Kassiber’s release key. This identifies the approved code. It can’t establish who sent the report or whether the rule fits your case.</p>
+      <p><a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md#how-it-works`}>Read the technical details</a> or <a href={`${GITHUB_REPOSITORY_URL}/tree/main/crates/kassiber-proof/guests`}>inspect the programs</a>.</p>
     </div>
   </details>
   <details>
     <summary>What information leaves the device?</summary>
     <div>
+      <p>The proof leaves out private inputs. The report can still show them. Check every page before sharing a PDF.</p>
       <p>When creating a deposit proof, Kassiber may request missing Bitcoin data from your wallet’s Electrum server. That server can see those requests. Use your own server to keep them private.</p>
       <p>Verification runs locally. You can <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">download the offline verifier</a> and disconnect before opening the original PDF. The proof is inside the file. The QR code just opens the verifier.</p>
     </div>

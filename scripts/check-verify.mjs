@@ -158,6 +158,7 @@ try {
     assert.match(await read(".proof-sky"), /12 May 2018/);
     const distance = await page(`${sky}.offsetHeight - ${sky}.firstElementChild.offsetHeight`);
     assert.equal(distance > 0, !reduced, "scroll animation respects reduced motion");
+    assert.match(await read(".proof-sky .status"), /experimental and unaudited/);
     await shot("wallet-" + width);
     for (const view of ["proof", "wallet"]) {
       await click(".proof-sky button");
@@ -177,6 +178,8 @@ try {
         assert.doesNotMatch(content, /All wallets signed/);
       }
     }
+    await center(".risk");
+    await shot("risk-" + width);
     await center(".journey");
     await drawn(".journey canvas");
     await shot("journey-" + width);
@@ -206,6 +209,7 @@ try {
     await shot("rows-" + width);
     await center(".standard");
     assert.match(await read(".standard"), /open proof standard for Bitcoin/);
+    assert.match(await page('document.querySelector(".standard .btn").href'), /^mailto:office@bitcoin-austria\.at\?subject=/);
     await shot("standard-" + width);
     await center(".vision");
     await page("document.querySelector('.footer-maker img').decode()");
