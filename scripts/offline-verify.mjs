@@ -25,6 +25,7 @@ async function bundle({dir}) {
   const wasm = gzipSync(await readFile(new URL(wasmPath, dir)), {level: 9}).toString("base64");
   assert(!script.includes("</script>"));
   const article = page.match(/<article\b.*?<\/article>/s)[0]
+    .replace(/<a [^>]*href="\/proof"[^>]*>.*?<\/a>/s, "")
     .replace(/<a id="download"[^>]*>.*?<\/a>/s, "")
     .replace(/<div class="offline"[^>]*>/, '$&<span id="local-copy">Network connections are blocked</span>');
   assert(article.includes('id="local-copy"'));
@@ -33,6 +34,7 @@ async function bundle({dir}) {
   const example = await readFile(new URL(sample[1], dir), "base64");
   const body = article.replace(sample[0], `href="data:application/pdf;base64,${example}"`);
   assert(!body.includes("src=") && !body.includes(route));
+  assert(!body.includes('href="/'), "Local verifier links must work outside the site");
   await writeFile(new URL(route, dir), `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">

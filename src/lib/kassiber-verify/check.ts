@@ -1,19 +1,13 @@
 import { ready, run, stop } from "./program";
 import { facts, basis, type Claims, type Fact } from "./result";
 import { readImage } from "./scan";
-import * as stage from "./stage";
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const tool = byId("tool"), drop = byId("drop"), directory = byId<HTMLInputElement>("directory");
+const prompt = byId("prompt").textContent;
 const invitation = byId("hint").textContent;
 const canPickFolder = "webkitdirectory" in directory;
 if (canPickFolder) directory.webkitdirectory = true;
-
-const appHelp = byId("app-help"), appSteps = byId("app-steps");
-appHelp.onclick = () => {
-  appSteps.hidden = !appSteps.hidden;
-  appHelp.setAttribute("aria-expanded", String(!appSteps.hidden));
-};
 
 const PDF_LIMIT = 128 * 1024 * 1024;
 interface Labels { pdf: boolean; folder: boolean; country: string; kind: string; version: string }
@@ -29,19 +23,19 @@ const isImage = (file: File) => /^image\/(png|jpeg)$/.test(file.type) || /\.(png
 /** What the page shows: `start`, `busy`, `file` (choose the file) or `done`. */
 function state(name: string) {
   tool.dataset.state = name;
-  if (name !== "done") stage.run(name === "busy");
   const folder = !!labels?.folder;
   drop.hidden = name === "busy";
   byId("busy").hidden = name !== "busy";
   byId("result").hidden = name !== "done";
   byId("clear").hidden = name === "start" || name === "busy";
+  byId("clear").textContent = name === "done" ? "Check another report" : "Start over";
   byId("example").hidden = name !== "start";
   byId("choose").hidden = name === "file" && folder;
   byId("folder").hidden = !(name === "file" && folder && canPickFolder);
   byId("prompt").textContent = name === "file"
     ? labels?.pdf ? "Choose the original PDF"
     : (waiting ? "The proof holds. Now choose its " : "Code read. Now choose the ") + (folder ? "folder" : "file")
-    : name === "done" ? "Verify another report" : "Check in this browser";
+    : prompt;
   delete byId("hint").dataset.wrong;
   byId("hint").textContent = name !== "file"
     ? invitation
@@ -62,6 +56,7 @@ function reset() {
   stop();
   code = "";
   labels = waiting = undefined;
+  byId("sample").hidden = true;
   state("start");
 }
 
@@ -103,24 +98,22 @@ function result(good: boolean, title: string, list: Fact[], note = "", details =
   byId("details").hidden = !details;
   byId("raw").textContent = details;
   state("done");
-  byId("verdict").focus();
+  // The result replaces the header. Stop any ongoing scroll to the sample.
+  window.scrollTo({ top: 0, behavior: "instant" });
+  byId("verdict").focus({ preventScroll: true });
 }
 
-/** The light breaks out first, then the answer appears. */
-async function proven(claims: Claims, source: "file" | "scanned" | "sample", current: () => boolean) {
-  await stage.finish();
-  if (!current()) return;
+function proven(claims: Claims, source: "file" | "scanned" | "sample") {
   const list = facts(claims);
   if (source === "scanned") list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
   const sample = source === "sample";
   result(true, sample ? "Sample report proof verified" : "Zero-knowledge proof verified", list,
-    sample ? "These figures come from Kassiber’s example sales in euros. No personal file was checked." : basis(claims),
+    sample ? "Four fictional sales in euros. No personal file was checked." : basis(claims),
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 
 function matched(scanned: boolean, about?: Labels) {
-  stage.run(false);
   const said = about && [about.kind.replaceAll("-", " "), about.country.length === 2 ? about.country.toUpperCase() : "", about.version && `version ${about.version}`].filter(Boolean).join(" · ");
   result(true, scanned ? "The file matches the code" : "The file is intact", [
     { ok: true, title: "The code fits the file", lines: said ? [`The code says: ${said}`] : [] },
@@ -129,7 +122,6 @@ function matched(scanned: boolean, about?: Labels) {
 }
 
 function failed(reason: string) {
-  stage.run(false);
   const [title, note] =
     /was changed/.test(reason) ? ["This file was changed", "It is not the file Kassiber made. Ask for the original."] :
     /does not match/.test(reason) ? ["The file does not match", "It is another file, or it was changed. In a folder every file counts."] :
@@ -192,9 +184,9 @@ function compare(files: File[]) {
   const [before, about, proof] = [code, labels, waiting];
   return attempt(checking, async current => {
     await run(["compare", before], framed(files));
-    if (proof) return current() ? proven(proof, "file", current) : undefined;
+    if (proof) return current() ? proven(proof, "file") : undefined;
     const claims = isPdf(files[0]) && files[0].size <= PDF_LIMIT ? await verify(files[0]) : {};
-    if (current()) return claims.claim ? proven(claims, "scanned", current) : matched(true, about);
+    if (current()) return claims.claim ? proven(claims, "scanned") : matched(true, about);
   });
 }
 
@@ -202,7 +194,7 @@ function openPdf(file: File) {
   if (file.size > PDF_LIMIT) return result(false, "This PDF is too large", [], "Use the QR image saved beside it. PDFs up to 128 MB work alone.");
   return attempt(checking, async current => {
     const claims = await verify(file);
-    if (current()) return claims.claim ? proven(claims, "file", current) : matched(false);
+    if (current()) return claims.claim ? proven(claims, "file") : matched(false);
   });
 }
 
@@ -261,13 +253,20 @@ window.addEventListener("pagehide", reset);
 
 window.addEventListener("dragover", event => event.preventDefault());
 window.addEventListener("drop", event => event.preventDefault());
-drop.ondragover = event => { event.preventDefault(); drop.classList.add("active"); };
-drop.ondragleave = () => drop.classList.remove("active");
-drop.ondrop = event => {
+tool.ondragover = event => {
   event.preventDefault();
-  drop.classList.remove("active");
+  if (tool.dataset.state !== "busy") tool.classList.add("active");
+};
+tool.ondragleave = () => tool.classList.remove("active");
+tool.ondrop = event => {
+  event.preventDefault();
+  tool.classList.remove("active");
+  if (tool.dataset.state === "busy") return;
   const items = Array.from(event.dataTransfer?.items ?? []);
-  if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) return wrong("Use the button to choose a folder.");
+  if (items.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+    if (tool.dataset.state === "done") reset();
+    return wrong("Use the button to choose a folder.");
+  }
   take(Array.from(event.dataTransfer?.files ?? []));
 };
 
@@ -294,7 +293,8 @@ ready.then(() => {
     const claims = await verify(new Blob([bytes], { type: "application/pdf" }));
     if (!current()) return;
     if (!claims.claim) throw new Error("Missing sample proof");
-    await proven(claims, "sample", current);
+    proven(claims, "sample");
+    byId("sample").hidden = false;
   });
   byId("example").onclick = checkSample;
   for (const id of ["choose", "example"]) byId<HTMLButtonElement>(id).disabled = false;

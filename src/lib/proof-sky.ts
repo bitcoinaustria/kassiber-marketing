@@ -54,7 +54,7 @@ export function proofSky(sky: HTMLElement) {
     const view = proof ? "proof" : "wallet";
     if (sky.dataset.view !== view) {
       sky.dataset.view = view;
-      label.textContent = proof ? "Compare with a wallet export" : "See what the exchange gets";
+      label.textContent = proof ? "Show sales" : "See the totals";
     }
     const t = share * share * (3 - 2 * share);
     galaxy.style.opacity = String(1 - t * .91);
@@ -79,17 +79,16 @@ export function proofSky(sky: HTMLElement) {
       ctx.fillRect(x, y, size, size);
     }
     if (t === 1) return;
-    // Each input follows its own curve into the one named deposit.
-    const end = points[3];
-    for (let k = 0; k < 3; k++) {
+    // All four sales feed the annual result at the center.
+    const narrow = stage.clientWidth <= 760;
+    for (let k = 0; k < points.length; k++) {
       const pin = points[k];
-      const narrow = stage.clientWidth <= 760;
-      const bend = h * (narrow ? [.055, -.038, 0] : [.06, -.075, .085])[k];
-      for (let i = 0; i < 980; i++) {
-        const p = (i / 980 + time * .085) % 1;
+      const bend = h * (narrow ? .035 : .06) * (k % 2 ? -1 : 1);
+      for (let i = 0; i < 740; i++) {
+        const p = (i / 740 + time * .085) % 1;
         const arc = sin(PI * p);
-        const x = pin.x + (end.x - pin.x) * p + (k === 2 && narrow ? arc * w * .045 : 0);
-        const y = pin.y + (end.y - pin.y) * p + arc * (bend + 9 * dust[i].noise);
+        const x = pin.x + (w / 2 - pin.x) * p;
+        const y = pin.y + (h / 2 - pin.y) * p + arc * (bend + 9 * dust[i].noise);
         const head = Math.max(0, 1 - 22 * Math.abs(p - (time * .26 + k * .37) % 1));
         ctx.fillStyle = p < .54 ? "#88cbff" : "#ffb25b";
         ctx.globalAlpha = (1 - t) * (dust[i].alpha + head * .56);

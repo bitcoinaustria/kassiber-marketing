@@ -1,9 +1,7 @@
-// An illustrative, fully traced deposit with three starting outputs. The
-// difference from the deposit can cover change and transaction fees.
-export const entries = [
-  ["0.14 BTC", "12 May 2018", "Savings", "1L8h…v2Yk"],
-  ["0.08 BTC", "04 Sep 2019", "Mobile", "3FSd…k9cb"],
-  ["0.06 BTC", "20 Feb 2021", "Cold storage", "bc1q…c7v2"],
-  ["0.25 BTC", "Deposit", "Exchange", "ab45…725d"],
+// The four fictional sales on page 2 of kassiber-verify/example.pdf.
+export const sales = [
+  { date: "12 Feb", proceeds: "€2,000", gain: "−€500" },
+  { date: "8 May", proceeds: "€4,900", gain: "+€2,400" },
+  { date: "19 Jul", proceeds: "€3,350", gain: "+€850" },
+  { date: "3 Oct", proceeds: "€3,750", gain: "+€1,250" },
 ];
-export const before = "1 March 2021";

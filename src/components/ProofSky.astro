@@ -1,41 +1,44 @@
 ---
-import { entries, before } from "../lib/proof-example";
+import { sales } from "../lib/proof-example";
 ---
 <header class="proof-sky" data-view="wallet">
   <div class="stage">
     <h1 class="display">Kassiber Proof</h1>
-    <p class="lead">One question shouldn’t cost you your entire Bitcoin history.</p>
+    <p class="lead">Privacy is a human right.</p>
     <div class="map">
       <div class="galaxy"></div>
       <canvas aria-hidden="true"></canvas>
-      <ul class="entries" aria-label="Example wallet export">
-        {entries.map(([value, date, name, address]) => (
+      <ul class="entries" aria-label="Four fictional bitcoin sales in 2025">
+        {sales.map(({ date, proceeds, gain }) => (
           <li>
             <i aria-hidden="true"></i>
-            <div><small>{date}</small><b>{value}</b><span><em>{name} · </em>{address}</span></div>
+            <div><small>{date} 2025</small><b>{gain}</b><span>Sold for {proceeds}</span></div>
           </li>
         ))}
       </ul>
       <div class="answer">
-        <small>All starting payments before</small>
-        <strong class="display">{before}</strong>
-        <p>0.25 BTC · ab45…725d</p>
-        <p>All wallets signed</p>
+        <small>2025 realized gain</small>
+        <strong class="display">€4,000</strong>
+        <p>€14,000 in proceeds</p>
+        <p>€10,000 cost basis</p>
       </div>
     </div>
     <div class="compare">
       <div aria-live="polite">
-        <p class="before">An exchange asks whether all three payments behind this 0.25 BTC deposit arrived before {before}.</p>
-        <p class="after">The exchange can verify the answer offline. The proof leaves out earlier addresses, amounts and exact payment dates.</p>
+        <p class="before">Here are four fictional bitcoin sales. Can someone check the total gain without seeing every sale?</p>
+        <p class="after">The proof leaves out individual sales. You can verify how the €4,000 gain was calculated without trusting the sender’s computer.</p>
       </div>
-      <button class="btn btn-primary btn-lg" hidden>
-        <span>See what the exchange gets</span>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
-      </button>
+      <div class="actions">
+        <a class="btn btn-primary" href="/verify/#sample-report">Verify sample proof <span aria-hidden="true">→</span></a>
+        <button class="btn" hidden>
+          <span>See the totals</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
+        </button>
+      </div>
     </div>
     <p class="status">Kassiber Proof is experimental and unaudited.</p>
   </div>
-  <noscript>A zero-knowledge proof lets the recipient check whether the payments arrived before {before} without seeing individual dates and addresses.</noscript>
+  <noscript>The sample report shows a €4,000 gain. The verifier needs JavaScript to check its proof.</noscript>
 </header>
 <script>
   import { proofSky } from "../lib/proof-sky";
@@ -99,7 +102,6 @@ import { entries, before } from "../lib/proof-example";
   li i::after { content: ""; position: absolute; inset: -8px; border: 1px solid currentColor; border-radius: inherit; }
   small, li span { display: block; font: 400 clamp(12px,1.15vw,15px)/1.4 var(--font-mono); }
   li span { font-size: clamp(11px,1vw,13px); color: #cecfd4; }
-  em { font-style: normal; }
   li b { display: block; font: 400 clamp(20px,2.4vw,32px)/1.16 var(--font-sans); letter-spacing: -.045em; color: white; margin-block: 4px; }
   .answer { background: radial-gradient(ellipse,#000 6%,transparent 44%); display: grid; align-content: center; text-shadow: 0 0 12px #000; }
   .answer small { color: var(--accent-soft); }
@@ -107,9 +109,14 @@ import { entries, before } from "../lib/proof-example";
   .answer p { font-size: clamp(15px,1.4vw,20px); }
   .answer p + p { color: #bfb9b1; font-size: .9rem; }
   .compare { padding-inline: 20px; position: relative; }
-  .compare div { display: grid; align-items: center; }
+  .compare [aria-live] { display: grid; align-items: center; }
   .compare p { grid-area: 1/1; margin: auto; max-width: 62ch; font-size: clamp(16px,1.45vw,19px); color: #d5d2cd; text-wrap: balance; line-height: 1.5; }
-  button { margin-top: 24px; min-width: 252px; }
+  .actions { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px; }
+  .actions .btn { min-height: 44px; }
+  [data-view="wallet"] .actions a { display: none; }
+  [data-view="wallet"] button { background: var(--fg); color: var(--bg); padding-inline: 26px; }
+  [data-view="proof"] button { padding-inline: 0; color: #bfbdb9; }
+  [data-view="proof"] button:hover { color: var(--fg); }
   button[hidden] { display: none; }
   .status { position: relative; margin: 14px 18px 0; color: var(--fg-muted); font-size: 14px; text-wrap: balance; }
   [data-view="proof"] svg { transform: rotate(180deg); }
@@ -123,22 +130,29 @@ import { entries, before } from "../lib/proof-example";
     li:nth-child(4) { left: 76%; top: 37%; }
     li span { font-size: 11px; }
     li div { white-space: normal; width: 140px; }
-    em { display: none; }
     .lead { line-height: 1.35; margin-top: 12px; }
     .compare p { font-size: 15px; }
-    button { margin-top: 18px; }
+    .actions { margin-top: 18px; }
   }
   @media(max-width: 400px) {
-    button.btn { font-size: 14px; padding-inline: 14px; }
+    .actions { gap: 12px; }
+    .actions .btn { font-size: 13px; gap: 5px; }
+    .actions a.btn { padding-inline: 12px; }
     .answer small { font-size: 11px; }
   }
   @media(max-height: 760px) {
     .stage { padding-block: 82px 16px; }
     .status { margin-top: 10px; font-size: 13px; }
     .map { height: clamp(278px,44svh,308px); }
-    button { margin-top: 14px; }
+    .actions { margin-top: 14px; }
+  }
+  @media(min-width: 761px) and (max-height: 760px) {
+    li:nth-child(2) { top: 41%; }
+    li:nth-child(3) { top: 59%; }
   }
   @media(max-height: 665px) and (max-width: 400px) {
     .map { height: 254px; }
+    li div { bottom: 18px; }
+    li:nth-child(odd) div { top: 18px; }
   }
 </style>

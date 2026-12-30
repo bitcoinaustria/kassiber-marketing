@@ -2,89 +2,51 @@
 import Layout from "../layouts/Layout.astro";
 import ProofSky from "../components/ProofSky.astro";
 import ProofJourney from "../components/ProofJourney.astro";
-import ProofEvidence from "../components/ProofEvidence.astro";
-import { GITHUB_REPOSITORY_URL } from "../lib/site";
 ---
 
 <Layout
   pageClass="page-proof"
   title="Kassiber Proof · Zero-knowledge proofs for Bitcoin"
-  description="Try an experimental zero-knowledge proof for Bitcoin. See how exchanges could verify a claim while collecting less personal data."
+  description="Privacy is a human right. See how a zero-knowledge proof lets someone check the math behind a Bitcoin report without access to your wallet."
 >
   <article>
     <ProofSky />
     <div class="container" id="inside">
       <ProofJourney />
-      <ProofEvidence />
-      <section class="standard" aria-labelledby="standard">
-        <div>
-          <h2 class="display" id="standard">Towards an open proof standard for Bitcoin</h2>
-          <p>Our goal is a proof any wallet can create and any exchange can verify, with clear rules for what it checks and what it reveals.</p>
-          <a class="technical" href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical overview <span aria-hidden="true">↗</span></a>
-        </div>
-        <div>
-          <p>A wallet export can sit in a support ticket for years. If it leaks, it can tie a customer’s name to their payment history. That’s why we’re asking exchanges to collect less.</p>
-          <p>If you work at an exchange or a regulatory agency, bring us one question you need answered. Let’s test what a proof can establish and where you still need evidence.</p>
-          <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20%E2%80%94%20Verification%20question">Propose a test case <span aria-hidden="true">→</span></a>
-          <p class="note">Kassiber Proof is experimental and unaudited. Please use fictional data.</p>
-        </div>
-      </section>
-      <section class="vision" id="vision">
-        <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
-        <p>If proof is required, you should be able to disclose only what’s absolutely necessary and keep the rest private.</p>
+      <section class="standard" id="standard" aria-labelledby="vision">
+        <h2 class="display" id="vision">A future where financial privacy is the default.</h2>
+        <p>We believe sharing your financial information should be your choice. If the law requires you to prove one thing, you should be able to keep the rest private.</p>
+        <p class="draft">We’re drafting an open standard to help reduce what you’re forced to share.</p>
+        <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20Collaboration">Help shape the standard <span aria-hidden="true">→</span></a>
       </section>
     </div>
   </article>
 </Layout>
 <style>
   .container { max-width: 1160px; }
-  h2 { font-size: clamp(38px, 4.3vw, 56px); text-wrap: balance; }
-  p {
-    color: #bfbdb9;
-    font-size: clamp(17px, 1.55vw, 19px);
-    line-height: 1.6;
-    max-width: 58ch;
-    margin: 24px auto 0;
-    text-wrap: balance;
-  }
   .standard {
     position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr;
-    gap: clamp(40px,7vw,100px);
-    padding-block: clamp(40px,5vw,76px);
-    border-block: 1px solid var(--border);
+    z-index: 1;
+    margin: clamp(108px, 13vw, 190px) auto -80px;
+    text-align: center;
   }
-  .standard::before, .standard::after {
-    content: "";
-    position: absolute;
-    top: -8px;
-    bottom: -8px;
-    width: 15px;
-    background:
-      linear-gradient(#ffffff55 0 0) 50% 0 / 1px 15px,
-      linear-gradient(#ffffff55 0 0) 50% 100% / 1px 15px,
-      linear-gradient(#ffffff55 0 0) 0 7px / 15px 1px,
-      linear-gradient(#ffffff55 0 0) 0 calc(100% - 7px) / 15px 1px;
-    background-repeat: no-repeat;
+  .standard h2 {
+    margin: auto;
+    max-width: 24ch;
+    font-size: clamp(38px, 5vw, 70px);
+    text-wrap: balance;
   }
-  .standard::before { left: -7px; }
-  .standard::after { right: -7px; }
-  .standard h2 { max-width: 16ch; }
-  .standard p { margin: 0; font-size: clamp(16px,1.42vw,18px); text-wrap: pretty; }
-  .standard h2 + p { margin-top: 24px; }
+  .standard p {
+    max-width: 58ch;
+    margin: 24px auto 0;
+    color: #d6d3cf;
+    font-size: clamp(17px, 1.55vw, 20px);
+    line-height: 1.55;
+    text-wrap: balance;
+  }
   .standard p + p { margin-top: 16px; }
-  .standard .btn { margin-top: 26px; }
-  .technical { display: inline-block; margin-top: 24px; color: var(--accent-soft); text-underline-offset: .23em; }
-  .technical:hover { text-decoration: underline; }
-  .standard .note { font-size: 14px; color: var(--fg-muted); margin-top: 16px; }
-  @media (max-width: 900px) {
-    .standard { max-width: 590px; margin-inline: auto; grid-template-columns: 1fr; gap: 28px; }
-    .standard h2 { max-width: 20ch; }
-    .technical { margin-top: 18px; }
-  }
-  .vision { text-align: center; position: relative; z-index: 1; margin: clamp(134px, 17vw, 255px) auto -80px; }
-  .vision h2 { margin: auto; max-width: 24ch; font-size: clamp(38px, 5vw, 70px); }
+  .standard .draft { color: var(--fg-muted); font-size: 16px; }
+  .standard .btn { margin-top: 30px; }
   :global(.page-proof .footer-sky) { --rim: 45%; }
   :global(.page-proof .footer-sky .dither.is-fallback.dither--sunrise) {
     background:
@@ -96,6 +58,34 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
   }
   @media (max-width: 760px) {
     .container { padding-inline: 22px; }
-    .vision { margin-bottom: -38px; }
+    .standard { margin-bottom: -38px; }
+  }
+  @media (max-width: 360px) {
+    .standard h2 { font-size: 32px; }
+    .standard p { margin-top: 18px; font-size: 16px; }
+    .standard .draft { font-size: 15px; }
+    .standard .btn { margin-top: 22px; }
+  }
+</style>
+
+<style is:global>
+  .page-proof article details { margin-inline: auto; max-width: 760px; border-top: 1px solid var(--border); }
+  .page-proof article details:last-child { border-bottom: 1px solid var(--border); }
+  .page-proof article summary {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 20px; cursor: pointer; font-weight: 500; padding-block: 20px;
+  }
+  .page-proof article summary:hover, .page-proof article details[open] summary { color: var(--accent-soft); }
+  .page-proof article summary::-webkit-details-marker { display: none; }
+  .page-proof article summary::after {
+    content: ""; flex: none; width: 12px; height: 12px;
+    background:
+      linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
+      linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
+    transition: transform .35s var(--ease-out);
+  }
+  .page-proof article details[open] summary::after { transform: rotate(45deg); }
+  @media (max-width: 840px) {
+    .page-proof article details { max-width: 590px; }
   }
 </style>
