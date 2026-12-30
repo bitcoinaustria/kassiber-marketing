@@ -107,13 +107,15 @@ function result(good: boolean, title: string, list: Fact[], note = "", details =
 }
 
 /** The light breaks out first, then the answer appears. */
-async function proven(claims: Claims, scanned: boolean, current: () => boolean) {
+async function proven(claims: Claims, source: "file" | "scanned" | "sample", current: () => boolean) {
   await stage.finish();
   if (!current()) return;
   const list = facts(claims);
-  if (scanned) list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
+  if (source === "scanned") list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
-  result(true, "Zero-knowledge proof verified", list, basis(claims),
+  const sample = source === "sample";
+  result(true, sample ? "Sample report proof verified" : "Zero-knowledge proof verified", list,
+    sample ? "These figures come from Kassiber’s example sales in euros. No personal file was checked." : basis(claims),
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }
 
@@ -190,9 +192,9 @@ function compare(files: File[]) {
   const [before, about, proof] = [code, labels, waiting];
   return attempt(checking, async current => {
     await run(["compare", before], framed(files));
-    if (proof) return current() ? proven(proof, false, current) : undefined;
+    if (proof) return current() ? proven(proof, "file", current) : undefined;
     const claims = isPdf(files[0]) && files[0].size <= PDF_LIMIT ? await verify(files[0]) : {};
-    if (current()) return claims.claim ? proven(claims, true, current) : matched(true, about);
+    if (current()) return claims.claim ? proven(claims, "scanned", current) : matched(true, about);
   });
 }
 
@@ -200,7 +202,7 @@ function openPdf(file: File) {
   if (file.size > PDF_LIMIT) return result(false, "This PDF is too large", [], "Use the QR image saved beside it. PDFs up to 128 MB work alone.");
   return attempt(checking, async current => {
     const claims = await verify(file);
-    if (current()) return claims.claim ? proven(claims, false, current) : matched(false);
+    if (current()) return claims.claim ? proven(claims, "file", current) : matched(false);
   });
 }
 
@@ -282,16 +284,22 @@ ready.then(() => {
       take(files);
     };
   }
-  byId("example").onclick = () => void attempt(checking, async current => {
+  const checkSample = () => void attempt("Verifying the sample report on your device.", async current => {
     tool.scrollIntoView({ block: "start" });
-    // The offline copy holds the example itself.
+    // Only the bundled example can run on arrival. Never take a URL from a link.
     const { href } = byId<HTMLAnchorElement>("sample");
     const bytes = href.startsWith("data:") ? Uint8Array.from(atob(href.split(",")[1]), c => c.charCodeAt(0))
       : await (await fetch(href)).arrayBuffer();
-    if (current()) void openPdf(new File([bytes], "example.pdf", { type: "application/pdf" }));
+    if (!current()) return;
+    const claims = await verify(new Blob([bytes], { type: "application/pdf" }));
+    if (!current()) return;
+    if (!claims.claim) throw new Error("Missing sample proof");
+    await proven(claims, "sample", current);
   });
+  byId("example").onclick = checkSample;
   for (const id of ["choose", "example"]) byId<HTMLButtonElement>(id).disabled = false;
   reset();
-  if (pending) void openCode(pending);
+  if (pending === "sample-report") checkSample();
+  else if (pending) void openCode(pending);
   pending = "";
 }).catch(() => { wrong("The checker could not start. Try a current browser."); });

@@ -1,9 +1,9 @@
 ---
 import { GITHUB_REPOSITORY_URL } from "../lib/site";
 const stages = [
-  ["Your wallet history", "Choose a deposit and select Include Kassiber Proof in the source-of-funds report."],
-  ["A local calculation", "Kassiber checks the path through Bitcoin blocks. For the cutoff, every wallet on the path must also sign a message."],
-  ["An independent check", "The recipient can verify the result offline. Preview the PDF first. Everything you print in it is visible."],
+  ["Choose one deposit", "Ask what evidence the exchange will accept. Select the deposit and include a proof in your source-of-funds report."],
+  ["Prove it on your device", "Kassiber checks the payments against Bitcoin blocks. For the date check, each wallet on the path must also sign a message."],
+  ["Share the report", "Preview the PDF first. Everything printed in it is visible. The exchange can verify the proof offline without access to your wallets."],
 ];
 ---
 
@@ -39,7 +39,7 @@ const stages = [
     <summary>Does anything leave my computer?</summary>
     <div>
       <p>When creating a deposit proof, Kassiber may request missing Bitcoin data from your wallet’s Electrum server. That server can see those requests. Use your own server to keep them private.</p>
-      <p>Verification runs locally. The original PDF holds the proof. Its QR code opens the verifier. For a spreadsheet or CSV archive, choose the original PNG saved beside the export first, then the export itself.</p>
+      <p>Verification runs locally. You can <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">download the offline verifier</a> and disconnect before opening the original PDF. The proof is inside the file. The QR code just opens the verifier.</p>
     </div>
   </details>
 </section>

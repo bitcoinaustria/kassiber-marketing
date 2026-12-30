@@ -25,8 +25,10 @@ texts are right. So the page never calls a report genuine or unchanged.
   paces it: faster during a check, and its ending only when a proof held. It
   reads no file and no result.
 - `scan.ts` reads a QR code from a selected image.
-- `example.pdf` uses synthetic UK tax entries and a version 1 proof made with
-  the signed alpha 8 program. It exercises compatibility with older reports.
+- `example.pdf` uses a synthetic EUR book with generic FIFO rules and a
+  version 1 proof made with the signed alpha 8 program. Its four sales match
+  the example on `/proof`. The `#sample-report` link checks only this bundled
+  PDF and labels the result as a sample. It exercises compatibility with older reports.
 
 ## Rules
 

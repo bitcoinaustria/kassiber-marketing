@@ -9,7 +9,7 @@ import example from "../lib/kassiber-verify/example.pdf?url";
 <Layout
   pageClass="page-proof"
   title="Kassiber Proof · Zero-knowledge proofs for Bitcoin"
-  description="See what a wallet export reveals and what a zero-knowledge proof can keep private. Explore Bitcoin deposits, wallet signatures and tax reports."
+  description="Let an exchange check a Bitcoin deposit or an accountant verify a gain without handing over your wallet history. Try a zero-knowledge proof on your own device."
 >
   <article>
     <ProofSky />
@@ -17,20 +17,20 @@ import example from "../lib/kassiber-verify/example.pdf?url";
       <ProofJourney />
       <ProofEvidence />
       <section class="check" aria-labelledby="check-title">
-        <h2 class="display" id="check-title">Check a real proof.</h2>
+        <h2 class="display" id="check-title">Check the €4,000 gain yourself.</h2>
         <p>
-          The examples above are illustrations. Download the <a href={example} download="Kassiber-sample.pdf">sample UK tax report</a> and
-          open it in the verifier. Compare the verified totals with page 9.
-          Then look at page 8. The proof omits the trades, but the PDF lists every one.
+          Verify the calculation from the four example sales in your browser.
+          Compare the result with page 5 of the sample PDF. The proof leaves
+          out the trades, but the PDF lists them on page 2.
         </p>
         <div class="actions">
-          <a class="btn btn-primary btn-lg" href="/verify/">Verify a report <span aria-hidden="true">→</span></a>
-          <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">Download offline verifier <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-primary btn-lg" href="/verify/#sample-report">Verify the example <span aria-hidden="true">→</span></a>
+          <a href={example} download="Kassiber-sample.pdf">Download sample PDF <span aria-hidden="true">↓</span></a>
         </div>
       </section>
       <section class="vision" id="vision">
         <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
-        <p>When an exchange asks for evidence, it should accept the smallest proof that answers its question. We’re working toward an open standard any wallet can use.</p>
+        <p>If you run an exchange, ask for the specific fact you need and accept a proof when it answers your question. We’re working toward an open standard any wallet can use.</p>
       </section>
     </div>
   </article>

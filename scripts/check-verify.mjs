@@ -129,7 +129,7 @@ try {
     await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
     await send("Page.navigate", { url: "about:blank" });
     await send("Page.navigate", { url: site + "/proof/" });
-    await until(`document.readyState === 'complete' && !!document.querySelector('main a[href="/verify/"]')`, "proof page");
+    await until(`document.readyState === 'complete' && !!document.querySelector('main a[href="/verify/#sample-report"]')`, "proof page");
     await page("document.fonts.ready.then(() => true)");
     assert(await page("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
     const main = "document.querySelector('main')";
@@ -205,6 +205,9 @@ try {
     await shot("rows-" + width);
     await click(".tax button");
     assert.match(await read(".tax"), /All four figures match/);
+    await center(".check");
+    assert.match(await read(".check"), /€4,000/);
+    await shot("check-" + width);
     await center(".vision");
     await page("document.querySelector('.footer-maker img').decode()");
     await shot("closing-" + width);
@@ -253,7 +256,7 @@ try {
     let seen = await answer();
     assert.equal(seen.good, "true");
     assert.match(seen.text, /Program approved by Kassiber/);
-    assert.match(seen.text, /15,297\.11/, "sample linked from /proof");
+    assert.match(seen.text, /2025\s+14,000\.00\s+10,000\.00\s+4,000\.00/, "EUR sample linked from /proof");
     assert.equal(seen.title, "Zero-knowledge proof verified");
     assert.match(seen.text, /Compare these figures with the report/);
     assert.equal(await page("document.activeElement.id"), "verdict");
@@ -318,13 +321,24 @@ try {
     await page("document.getElementById('example').closest('details').querySelector('summary').click()");
     assert(await page("document.getElementById('example').getClientRects().length > 0"));
     await page("document.getElementById('example').click()");
-    assert.match((await answer()).text, /15,297.11/);
+    const sample = await answer();
+    assert.equal(sample.title, "Sample report proof verified");
+    assert.match(sample.text, /4,000\.00/);
     console.log("Passed", start.replace(site, ""));
     mode = "offline-";
   }
 
   // A phone shows everything without scrolling sideways.
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await go(site + "/verify/#sample-report");
+  const demo = await answer();
+  assert.equal(demo.title, "Sample report proof verified");
+  assert.match(demo.text, /No personal file was checked/);
+  assert.match(demo.text, /4,000\.00/);
+  assert.equal(await page("location.hash"), "");
+  assert.equal(await page("document.documentElement.scrollWidth"), 390);
+  await shot("phone-example");
+  assert.equal((await check(example)).title, "Zero-knowledge proof verified");
   await go(site + "/verify/");
   assert.equal(await page("document.documentElement.scrollWidth"), 390);
   assert(await page("document.getElementById('download').getBoundingClientRect().top > document.getElementById('choose').getBoundingClientRect().bottom"));

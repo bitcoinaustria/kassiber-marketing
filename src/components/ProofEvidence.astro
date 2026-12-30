@@ -7,10 +7,9 @@ const wallets = [
 ---
 <section class="evidence" aria-labelledby="history">
   <div class="copy">
-    <small>Wallet history · In development</small>
     <h2 class="display" id="history">What if you’ve lost an old key?</h2>
-    <p>You can still sign with your first wallet and your current vault. For the wallet in between, you only have a watch-only copy.</p>
-    <p>Kassiber checks the signatures and matches the middle wallet using its public keys. The proof leaves those keys out. It can’t establish who held them throughout.</p>
+    <p>You can sign with your first wallet and your current vault. A watch-only copy of the wallet in between can’t sign, so you can’t prove the cutoff date.</p>
+    <p>We’re building a way to verify signatures at both ends and match the middle wallet without sharing its public keys. That still can’t prove continuous ownership.</p>
   </div>
   <div class="experiment">
     <ol aria-label="Example wallets on your device">
@@ -47,10 +46,9 @@ const wallets = [
 </section>
 <section class="tax" aria-labelledby="rows">
   <div class="copy">
-    <small>Tax reports</small>
     <h2 class="display" id="rows">Two errors can cancel out.</h2>
-    <p>An accountant can check your annual gain without getting the trade history behind it. But a correct total alone can hide a mistake on the page.</p>
-    <p>We’re adding a check in the desktop app that compares the printed financial rows with the proven calculation. It can’t tell if a wallet was left out.</p>
+    <p>Your accountant can verify the €4,000 gain without access to your books. Move €250 from one sale to another and the total still looks right.</p>
+    <p>We’re adding a desktop check that compares each covered row in the PDF with the proven calculation. It can catch those two errors, but it can’t tell if you left out a wallet.</p>
   </div>
   <div class="experiment">
     <table aria-label="Illustrative annual gain in euros">
@@ -97,8 +95,7 @@ const wallets = [
   section { display: grid; align-items: center; grid-template-columns: 1fr 1.24fr; gap: clamp(40px,7vw,100px); margin-block: clamp(100px,13vw,195px); }
   .tax { grid-template-columns: 1.15fr 1fr; }
   .tax .copy { order: 1; }
-  small { font: 400 14px/1.5 var(--font-mono); color: var(--accent-soft); }
-  h2 { font-size: clamp(38px,4.5vw,62px); margin-block: 18px 26px; text-wrap: balance; }
+  h2 { font-size: clamp(38px,4.5vw,62px); margin-bottom: 26px; text-wrap: balance; }
   p { color: #bfbdb9; font-size: clamp(16px,1.42vw,18px); line-height: 1.58; text-wrap: pretty; }
   p + p { margin-top: 16px; }
   .experiment { text-align: center; }
