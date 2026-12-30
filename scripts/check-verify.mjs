@@ -33,7 +33,7 @@ assert(!/<(script|img|iframe|video|source)\b[^>]*\ssrc="(https?:)?\/\//.test(rea
 
 const folder = mkdtempSync(join(tmpdir(), "verify-"));
 const save = (name, bytes) => { writeFileSync(join(folder, name), bytes); return join(folder, name); };
-const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm", pdf: "application/pdf" };
+const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm", webp: "image/webp", pdf: "application/pdf" };
 const headers = Object.fromEntries(readFileSync("dist/_headers", "utf8").split("\n").slice(1).filter(Boolean)
   .map(line => line.trim().split(/: (.*)/s).slice(0, 2)));
 assert.equal(headers["Permissions-Policy"], "camera=()");
@@ -140,44 +140,47 @@ try {
     const sky = "document.querySelector('.proof-sky')";
     const sample = await page(`${main}.querySelector('a[download$=".pdf"]').pathname`);
     assert.deepEqual(readFileSync("dist" + sample), readFileSync("src/lib/kassiber-verify/example.pdf"));
-    assert.match(await page(`${sky}.innerText`), /2 May 2023/);
-    const trailsVisible = `(() => {
-      const canvas = ${sky}.querySelector('.illustration canvas');
-      return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
-        .data.some((value, i) => i % 4 === 3 && value > 0);
-    })()`;
-    await until(trailsVisible, "sales trails");
-    const fits = () => page(`Array.from(${main}.querySelectorAll("h1, h2, p, a, button, li, .totals, strong, summary"))
+    const fits = () => page(`Array.from(${main}.querySelectorAll("h1, h2, p, a, button, li div, strong, summary, table"))
       .every(el => {
         const rect = el.getBoundingClientRect();
         return rect.left >= 0 && rect.right <= document.documentElement.clientWidth && el.scrollWidth <= el.clientWidth + 1;
       })`);
+    const click = selector => page(`document.querySelector('${selector}').click()`);
+    const read = selector => page(`document.querySelector('${selector}').innerText`);
+    const center = selector => page(`document.querySelector('${selector}').scrollIntoView({block:'center', behavior:'instant'})`);
+    const drawn = selector => until(`(() => {
+      const canvas = document.querySelector('${selector}');
+      return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((value, i) => i % 4 === 3 && value > 0);
+    })()`, selector);
+    await drawn(".proof-sky canvas");
     assert(await fits(), "proof content fits " + width);
-    await shot("proof-hero-" + width);
-    for (const step of ["gain", "sales"]) {
-      await page(`${sky}.querySelector('button').click()`);
-      const other = step === "gain" ? "sales" : "gain";
-      await until(`getComputedStyle(${sky}.querySelector('.${step}')).opacity === "1" &&
-        getComputedStyle(${sky}.querySelector('.${other}')).visibility === "hidden"`, "proof view");
-      await until(step === "gain" ? `!${trailsVisible}` : trailsVisible, "trails in " + step);
-      const content = await page(`${sky}.innerText`);
-      if (step === "gain") {
-        assert.match(content, /zero-knowledge proof/);
-        assert.match(content, /£15,297\.11/);
-        assert.match(content, /£28,932\.19/);
-        assert.match(content, /£13,632\.16/);
-        assert.doesNotMatch(content, /May|Mar|Dec|Jul|BTC/);
+    assert.match(await read(".proof-sky"), /12 May 2018/);
+    const distance = await page(`${sky}.offsetHeight - ${sky}.firstElementChild.offsetHeight`);
+    assert.equal(distance > 0, !reduced, "scroll animation respects reduced motion");
+    await shot("wallet-" + width);
+    for (const view of ["proof", "wallet"]) {
+      await click(".proof-sky button");
+      await until(`${sky}.dataset.view === "${view}" &&
+        ${sky}.innerText.includes("${view === "proof" ? "All wallets signed" : "12 May 2018"}")`, view);
+      await until(`Math.abs(scrollY - ${view === "wallet" ? 0 : distance}) < 2`, "scroll settled");
+      assert(await page(`Math.abs(${sky}.firstElementChild.getBoundingClientRect().top) < 2`), "comparison stays in view");
+      const content = await read(".proof-sky");
+      assert.match(content, /0\.25 BTC/);
+      if (view === "proof") {
+        assert.match(content, /All wallets signed/);
+        assert.match(content, /1 March 2021/);
+        assert.doesNotMatch(content, /12 May|04 Sep|20 Feb|Savings|0\.14 BTC|bc1q/);
+        await shot("cutoff-" + width);
       } else {
-        assert.match(content, /0\.10 BTC/);
-        assert.doesNotMatch(content, /£15,297/);
+        assert.match(content, /12 May 2018/);
+        assert.doesNotMatch(content, /All wallets signed/);
       }
-      assert(await fits(), "proof fits " + step);
-      if (process.env.VERIFY_SHOTS && !reduced) await wait(1000);
-      await shot("proof-" + step + "-" + width);
     }
-    await page(`document.querySelector('#inside').scrollIntoView({block:'start',behavior:'instant'})`);
-    await shot("proof-story-" + width);
-    for (const [index, fact] of [/untraced inputs/, /1 March 2021/, /annual proceeds/, /Electrum server/, /records\. Jolt produces.*uses Akita/s].entries()) {
+    await center(".journey");
+    await drawn(".journey canvas");
+    await shot("journey-" + width);
+    for (const [index, fact] of [/untraced inputs/, /Akita/, /Electrum server/].entries()) {
       const detail = `${main}.querySelectorAll('details')[${index}]`;
       assert.equal(await page(`${detail}.open`), false);
       await page(`${detail}.querySelector('summary').click()`);
@@ -185,10 +188,26 @@ try {
       assert(await fits(), "expanded answer fits " + width);
       await page(`${detail}.querySelector('summary').click()`);
     }
-    await page("document.querySelector('.vision').scrollIntoView({block:'start', behavior:'instant'})");
-    assert.match(await page("document.querySelector('.vision').innerText"), /test network/);
+    await center(".evidence");
+    await shot("evidence-" + width);
+    await click(".evidence button");
+    assert.match(await read(".evidence"), /1 of 3 signed/);
+    assert.doesNotMatch(await read(".evidence"), /verified at both ends/);
+    assert(await fits(), "partial signatures fit");
+    await shot("partial-" + width);
+    await click(".evidence button");
+    assert.match(await read(".evidence"), /verified at both ends/);
+    await center(".tax");
+    await click(".tax button");
+    assert.match(await read(".tax"), /Two rows differ/);
+    assert.equal(await page(`[...document.querySelectorAll("tfoot td")].every(cell => cell.innerText === "€4,000")`), true);
+    assert(await fits(), "changed rows fit");
+    await shot("rows-" + width);
+    await click(".tax button");
+    assert.match(await read(".tax"), /All four figures match/);
+    await center(".vision");
     await page("document.querySelector('.footer-maker img').decode()");
-    await shot("proof-vision-" + width);
+    await shot("closing-" + width);
   }
   await send("Page.navigate", { url: site + "/" });
   await until("!!document.querySelector('.proof canvas.hole')", "homepage proof note");
@@ -234,7 +253,7 @@ try {
     let seen = await answer();
     assert.equal(seen.good, "true");
     assert.match(seen.text, /Program approved by Kassiber/);
-    assert.match(seen.text, /15,297\.11/, "sample gain on /proof");
+    assert.match(seen.text, /15,297\.11/, "sample linked from /proof");
     assert.equal(seen.title, "Zero-knowledge proof verified");
     assert.match(seen.text, /Compare these figures with the report/);
     assert.equal(await page("document.activeElement.id"), "verdict");

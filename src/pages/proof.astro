@@ -1,172 +1,57 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import ProofHorizon from "../components/ProofHorizon.astro";
+import ProofSky from "../components/ProofSky.astro";
+import ProofJourney from "../components/ProofJourney.astro";
+import ProofEvidence from "../components/ProofEvidence.astro";
 import example from "../lib/kassiber-verify/example.pdf?url";
-import { GITHUB_REPOSITORY_URL } from "../lib/site";
 ---
 
 <Layout
   pageClass="page-proof"
-  title="Kassiber Proof · Zero-knowledge proofs for Bitcoin reports"
-  description="Explore zero knowledge with a sample Bitcoin tax report. Check the calculation offline without access to the sender’s books."
+  title="Kassiber Proof · Zero-knowledge proofs for Bitcoin"
+  description="See what a wallet export reveals and what a zero-knowledge proof can keep private. Explore Bitcoin deposits, wallet signatures and tax reports."
 >
-  <article class="container">
-    <ProofHorizon />
-
-    <section class="sharing" id="inside" aria-labelledby="sharing-title">
-      <h2 class="display" id="sharing-title">Check the calculation yourself.</h2>
-      <p>
-        Download the <a href={example} download="Kassiber-sample.pdf">sample tax report</a> and
-        open it in the verifier. Your browser checks the zero-knowledge
-        proof and shows the totals Kassiber calculated under UK tax rules.
-      </p>
-      <p>
-        On page 9 you’ll find the same £15,297.11 gain from the four sales,
-        after £2.92 in fees.
-      </p>
-      <p>
-        Now look at page 8. <strong>The proof keeps the trades private, but
-        this PDF lists every one.</strong> Always preview what you’re sharing.
-      </p>
-      <div class="actions">
-        <a class="btn btn-primary btn-lg" href="/verify/">Verify a report <span aria-hidden="true">→</span></a>
-        <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">Download offline verifier <span aria-hidden="true">↓</span></a>
-      </div>
-    </section>
-
-    <section class="questions" aria-label="More about Kassiber Proof">
-      <details>
-        <summary>What can an exchange check about a deposit?</summary>
+  <article>
+    <ProofSky />
+    <div class="container" id="inside">
+      <ProofJourney />
+      <ProofEvidence />
+      <section class="check" aria-labelledby="check-title">
+        <h2 class="display" id="check-title">Check a real proof.</h2>
         <p>
-          In a source-of-funds report, include the deposit’s transaction ID
-          and select <strong>Include Kassiber Proof</strong>. The exchange can
-          check the amount and how many confirmed Bitcoin transactions led
-          to it. The verifier flags untraced inputs and counts links you
-          supplied separately, such as a transfer through a broker.
+          The examples above are illustrations. Download the <a href={example} download="Kassiber-sample.pdf">sample UK tax report</a> and
+          open it in the verifier. Compare the verified totals with page 9.
+          Then look at page 8. The proof omits the trades, but the PDF lists every one.
         </p>
-        <p>
-          The proof leaves out earlier transaction IDs, addresses and amounts.
-          Anyone with the deposit ID can still follow public transactions on
-          the blockchain.
-        </p>
-      </details>
-      <details>
-        <summary>Can I show when the coins arrived?</summary>
-        <p>
-          For eligible deposits, you can show that every starting payment arrived
-          before a cutoff such as 1 March 2021. Each wallet on the path must sign
-          a message and every link must be traceable on the blockchain.
-        </p>
-        <p>
-          The proof leaves out individual receipt dates, keys and signatures.
-          A signature shows access to a key at signing time. It can’t establish
-          who held it in the past or whether ownership was continuous.
-        </p>
-      </details>
-      <details>
-        <summary>Which tax figures does the proof cover?</summary>
-        <p>
-          The proof lets your accountant check that Kassiber calculated annual
-          proceeds, cost basis and gain from your entries using the selected
-          country rules and cost-basis method.
-          For Austria’s E 1kv, the proof covers the form figures for one year.
-          The report itself may still list individual sales.
-        </p>
-        <p>
-          In the browser, compare the verified figures with the report.
-          We’re also working on checking individual rows in full tax PDFs,
-          so two errors that cancel out in the total still show up.
-          A proof can’t tell whether you included every wallet or supplied accurate prices.
-        </p>
-      </details>
-      <details>
-        <summary>Does anything leave my computer?</summary>
-        <p>
-          When you create a deposit proof, Kassiber may ask your wallet’s
-          Electrum server for missing Bitcoin data. The server can see those
-          requests. You decide who gets the report.
-        </p>
-        <p>
-          Verification runs locally. The original PDF carries the proof.
-          Its QR code opens the verifier. For a spreadsheet or CSV archive,
-          choose the original PNG saved beside the export, then the export itself.
-        </p>
-      </details>
-      <details>
-        <summary>How does zero knowledge work?</summary>
-        <p>
-          Kassiber runs a program on private records. <a href="https://github.com/a16z/jolt">Jolt</a> produces
-          a zero-knowledge proof that the program returned the stated
-          result. It uses <a href="https://github.com/LayerZero-Labs/akita">Akita</a> to
-          commit to intermediate values without revealing them. No trusted setup is needed.
-        </p>
-        <p>
-          The verifier checks the proof against the file and reports separately
-          whether Kassiber approved the program. Neither check identifies the
-          sender or establishes that their records are true and complete.
-          Kassiber Proof is experimental and unaudited.
-        </p>
-        <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical details <span aria-hidden="true">↗</span></a>
-      </details>
-    </section>
-
-    <section class="vision" id="vision">
-      <h2 class="display">What if you could skip the report?</h2>
-      <p>
-        Did a payment cover the invoice? In an experiment on a private Bitcoin
-        test network, a merchant can check that answer without the proof
-        revealing the exact amount or transaction ID. Our goal is an open
-        standard any wallet can use.
-      </p>
-    </section>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="/verify/">Verify a report <span aria-hidden="true">→</span></a>
+          <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">Download offline verifier <span aria-hidden="true">↓</span></a>
+        </div>
+      </section>
+      <section class="vision" id="vision">
+        <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
+        <p>When an exchange asks for evidence, it should accept the smallest proof that answers its question. We’re working toward an open standard any wallet can use.</p>
+      </section>
+    </div>
   </article>
 </Layout>
-
 <style>
-  article { max-width: 1140px; }
-  .vision { text-align: center; }
-  h2 { font-size: clamp(36px, 4.3vw, 56px); text-wrap: balance; }
-  section p {
+  .container { max-width: 1160px; }
+  section { text-align: center; }
+  h2 { font-size: clamp(38px, 4.3vw, 56px); text-wrap: balance; }
+  p {
     color: #bfbdb9;
     font-size: clamp(17px, 1.55vw, 19px);
     line-height: 1.6;
-    text-wrap: pretty;
+    max-width: 58ch;
+    margin: 24px auto 0;
+    text-wrap: balance;
   }
-  h2 + p { margin-top: 26px; }
-  p + p { margin-top: 18px; }
-  strong { font-weight: 500; color: var(--fg); }
-  .sharing, .questions { max-width: 680px; margin-inline: auto; }
-  .sharing { margin-top: clamp(84px, 10vw, 140px); }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; margin-top: 30px; }
-  section a:not(.btn) { color: var(--accent-soft); text-underline-offset: .23em; }
-  section a:not(.btn):hover, p a { text-decoration: underline; }
-  p + a { display: inline-block; margin-top: 20px; padding-block: 4px; }
-  .questions { margin-top: clamp(46px, 6vw, 84px); border-bottom: 1px solid var(--border-strong); }
-  details { border-top: 1px solid var(--border-strong); }
-  summary {
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    padding-block: 21px;
-    font-size: clamp(17px, 1.7vw, 20px);
-    letter-spacing: -.02em;
-  }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--accent-soft); font: 400 22px/1 var(--font-mono); }
-  details[open] summary::after { content: "−"; }
-  details p { font-size: 16px; }
-  details[open] { padding-bottom: 26px; }
-  .vision {
-    display: grid;
-    justify-items: center;
-    position: relative;
-    z-index: 1;
-    margin: clamp(100px, 12vw, 170px) auto -40px;
-  }
-  .vision h2 { max-width: 18ch; font-size: clamp(40px, 5.2vw, 70px); }
-  .vision p { max-width: 57ch; text-wrap: balance; }
+  .actions { display: flex; justify-content: center; flex-wrap: wrap; align-items: center; gap: 20px 28px; margin-top: 30px; }
+  a:not(.btn) { color: var(--accent-soft); text-underline-offset: .23em; }
+  a:not(.btn):hover, p a { text-decoration: underline; }
+  .vision { position: relative; z-index: 1; margin: clamp(134px, 17vw, 255px) auto -80px; }
+  .vision h2 { margin: auto; max-width: 24ch; font-size: clamp(38px, 5vw, 70px); }
   :global(.page-proof .footer-sky) { --rim: 45%; }
   :global(.page-proof .footer-sky .dither.is-fallback.dither--sunrise) {
     background:
@@ -177,7 +62,8 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
     mask-size: 3px 3px;
   }
   @media (max-width: 760px) {
-    article { padding-inline: 22px; }
-    .actions { flex-direction: column; align-items: start; }
+    .container { padding-inline: 22px; }
+    .vision { margin-bottom: -38px; }
+    .actions { flex-direction: column; }
   }
 </style>

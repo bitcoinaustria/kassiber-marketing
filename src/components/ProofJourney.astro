@@ -1,0 +1,88 @@
+---
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
+const stages = [
+  ["Your wallet history", "Choose a deposit and select Include Kassiber Proof in the source-of-funds report."],
+  ["A local calculation", "Kassiber checks the path through Bitcoin blocks. For the cutoff, every wallet on the path must also sign a message."],
+  ["An independent check", "The recipient can verify the result offline. Preview the PDF first. Everything you print in it is visible."],
+];
+---
+
+<section aria-labelledby="journey" class="journey">
+  <h2 class="display" id="journey">How Kassiber makes a proof</h2>
+  <canvas class="flow" aria-hidden="true"></canvas>
+  <ol>
+    {stages.map(([title, body]) => (
+      <li>
+        <h3>{title}</h3>
+        <p>{body}</p>
+      </li>
+    ))}
+  </ol>
+  <details>
+    <summary>What does the exchange actually learn?</summary>
+    <div>
+      <p>The proof identifies the deposit, its output and amount, how many confirmed transactions led to it and how many starting payments there were. Earlier transaction IDs, addresses and amounts stay out of the proof. Anyone can still follow the deposit on the public blockchain.</p>
+      <p>A payment through a broker may leave a gap. The verifier counts links you supplied separately from confirmed spends and flags untraced inputs. Either rules out the cutoff claim.</p>
+      <p>With eligible single-key wallets and a fully traced path, the proof can also show that all starting payments predate a cutoff. It reveals the cutoff and the day stated in the signed message. A signature demonstrates access to a key when signing. It can’t establish continuous ownership.</p>
+    </div>
+  </details>
+  <details>
+    <summary>What makes this zero knowledge?</summary>
+    <div>
+      <p>The verifier can check that a program ran correctly without seeing its private inputs. For a deposit, the program follows the outputs each transaction spends and checks that the transactions appear in Bitcoin blocks.</p>
+      <p><a href="https://github.com/a16z/jolt">Jolt</a> produces a proof of that execution. It uses lattice commitments from <a href="https://github.com/LayerZero-Labs/akita">Akita</a> to bind the intermediate values without disclosing them. No trusted setup is needed.</p>
+      <p>The verifier checks that the proof belongs to the file and reports separately whether Kassiber approved the program. It can’t tell who sent the file or whether they included every wallet. Kassiber Proof is experimental and unaudited.</p>
+      <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical details</a>
+    </div>
+  </details>
+  <details>
+    <summary>Does anything leave my computer?</summary>
+    <div>
+      <p>When creating a deposit proof, Kassiber may request missing Bitcoin data from your wallet’s Electrum server. That server can see those requests. Use your own server to keep them private.</p>
+      <p>Verification runs locally. The original PDF holds the proof. Its QR code opens the verifier. For a spreadsheet or CSV archive, choose the original PNG saved beside the export first, then the export itself.</p>
+    </div>
+  </details>
+</section>
+
+<script>
+  import { animateTrail } from "../lib/proof-flow";
+  const canvas = document.querySelector<HTMLCanvasElement>(".journey canvas");
+  if (canvas) animateTrail(canvas);
+</script>
+
+<style>
+  section { padding-top: clamp(80px, 10vw, 150px); }
+  h2 { font-size: clamp(36px, 4vw, 56px); text-align: center; text-wrap: balance; }
+  .flow { display: block; width: 100%; height: clamp(132px, 22vw, 270px); }
+  ol { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 42px; text-align: center; }
+  li { padding-inline: 16px; }
+  h3 { font-weight: 500; font-size: 22px; letter-spacing: -.025em; }
+  p { color: var(--fg-muted); line-height: 1.6; margin-top: 8px; text-wrap: pretty; }
+  details { margin-inline: auto; max-width: 760px; border-top: 1px solid var(--border); }
+  summary { display: flex; align-items: center; gap: 12px; cursor: pointer; color: var(--accent-soft); padding-block: 16px; }
+  summary:hover, a:hover { color: var(--fg); }
+  summary::-webkit-details-marker { display: none; }
+  summary::before { content: "+"; font: 400 21px/1 var(--font-mono); transition: transform .25s; }
+  details[open] summary::before { transform: rotate(45deg); }
+  details > div { max-width: 75ch; padding: 0 0 24px 25px; }
+  a { text-decoration: underline; text-underline-offset: .2em; color: var(--accent-soft); }
+  p + a { display: inline-block; margin-top: 15px; }
+  @media (max-width: 840px) {
+    ol { text-align: left; grid-template-columns: 1fr; gap: 24px; padding-left: 24px; border-left: 1px solid #fe912d5c; }
+    li { padding-inline: 0; }
+    h3 { position: relative; font-size: 20px; }
+    h3::before {
+      content: "";
+      position: absolute;
+      top: .55em;
+      left: -28px;
+      width: 7px;
+      height: 7px;
+      background: #ffba68;
+      box-shadow: 0 0 14px #ff7300;
+      border-radius: 50%;
+    }
+    li:first-child h3::before { background: #a7deff; box-shadow: 0 0 14px #83d2ff; }
+    p { font-size: 15px; }
+  }
+</style>

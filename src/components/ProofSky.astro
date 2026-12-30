@@ -1,0 +1,145 @@
+---
+// An illustrative, fully traced deposit with three starting outputs. The
+// difference from the deposit can cover change and transaction fees.
+const entries = [
+  ["0.14 BTC", "12 May 2018", "Savings", "1L8h…v2Yk"],
+  ["0.08 BTC", "04 Sep 2019", "Mobile", "3FSd…k9cb"],
+  ["0.06 BTC", "20 Feb 2021", "Cold storage", "bc1q…c7v2"],
+  ["0.25 BTC", "Deposit", "Exchange", "ab45…725d"],
+];
+---
+<header class="proof-sky" data-view="wallet">
+  <div class="stage">
+    <h1 class="display">Kassiber Proof</h1>
+    <p class="lead">One question shouldn’t cost you your entire Bitcoin history.</p>
+    <div class="map">
+      <div class="galaxy"></div>
+      <canvas aria-hidden="true"></canvas>
+      <ul class="entries" aria-label="Example wallet export">
+        {entries.map(([value, date, name, address]) => (
+          <li>
+            <i aria-hidden="true"></i>
+            <div><small>{date}</small><b>{value}</b><span><em>{name} · </em>{address}</span></div>
+          </li>
+        ))}
+      </ul>
+      <div class="answer">
+        <small>All starting payments before</small>
+        <strong class="display">1 March 2021</strong>
+        <p>0.25 BTC · ab45…725d</p>
+        <p>All wallets signed</p>
+      </div>
+    </div>
+    <div class="compare">
+      <div aria-live="polite">
+        <p class="before">An exchange asks whether the coins in one deposit arrived before March 2021. A wallet export can expose years of payments.</p>
+        <p class="after">A zero-knowledge proof (ZKP) lets the exchange check the cutoff without receiving your wallet addresses or individual payment dates.</p>
+      </div>
+      <button class="btn btn-primary btn-lg" hidden>
+        <span>See what the exchange gets</span>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 1v13m-6-6 6 6 6-6"/></svg>
+      </button>
+    </div>
+  </div>
+  <noscript>A zero-knowledge proof lets the recipient check the cutoff without a list of individual dates and addresses.</noscript>
+</header>
+<script>
+  import { proofSky } from "../lib/proof-sky";
+  proofSky(document.querySelector<HTMLElement>(".proof-sky")!);
+</script>
+<style>
+  .proof-sky {
+    margin-top: -72px;
+    text-align: center;
+    color: #faf8f6;
+  }
+  .stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(88px, 12svh, 142px) 0 clamp(28px,5svh,70px);
+    min-height: min(100svh, 1150px);
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(#060608, #000 44%, #000 63%, var(--bg));
+  }
+  @media (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+    .scroll .stage { position: sticky; top: 0; }
+    .scroll::after { content: ""; height: 66svh; display: block; }
+  }
+  h1, .lead { position: relative; z-index: 1; }
+  h1 { font-size: clamp(44px,min(7.6vw,10svh),110px); }
+  .lead { margin: 18px 22px 0; color: #d6d3cf; font-size: clamp(18px,1.8vw,25px); letter-spacing: -.025em; text-wrap: balance; }
+  .map {
+    position: relative; width: min(100%, 1380px); height: clamp(340px,49svh,600px);
+    isolation: isolate; flex: none;
+  }
+  .galaxy, canvas {
+    position: absolute; width: 140%; height: 148%; left: -20%; top: -24%; pointer-events: none;
+    mask-image: radial-gradient(ellipse, black 44%, transparent 72%);
+  }
+  .galaxy {
+    background: url("/sof-galaxy.webp") center 55% / 100% 100% no-repeat;
+    transform: scale(1.05); z-index: -1;
+  }
+  .entries, .answer { position: absolute; inset: 0; list-style: none; }
+  li { position: absolute; color: #a4dbff; }
+  li:nth-child(1) { left: 16%; top: 55%; }
+  li:nth-child(2) { left: 37%; top: 34%; }
+  li:nth-child(3) { left: 58%; top: 66%; }
+  li:nth-child(4) { left: 82%; top: 43%; color: #ffb057; }
+  li div {
+    position: absolute; left: 0; bottom: 24px; transform: translateX(-50%);
+    white-space: nowrap; text-shadow: 0 0 4px #000,0 0 12px #000,0 0 24px #000;
+  }
+  li div::before {
+    content: ""; position: absolute; inset: 0; filter: blur(7px); z-index: -1;
+    background: radial-gradient(ellipse,#000c 8%,transparent 73%);
+  }
+  li:nth-child(odd) div { top: 24px; bottom: auto; }
+  li i {
+    position: absolute; inset: -4px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 6px 2px currentColor,0 0 22px 5px currentColor;
+  }
+  li i::after { content: ""; position: absolute; inset: -8px; border: 1px solid currentColor; border-radius: inherit; }
+  small, li span { display: block; font: 400 clamp(12px,1.15vw,15px)/1.4 var(--font-mono); }
+  li span { font-size: clamp(11px,1vw,13px); color: #cecfd4; }
+  em { font-style: normal; }
+  li b { display: block; font: 400 clamp(20px,2.4vw,32px)/1.16 var(--font-sans); letter-spacing: -.045em; color: white; margin-block: 4px; }
+  .answer { background: radial-gradient(ellipse,#000 6%,transparent 44%); display: grid; align-content: center; text-shadow: 0 0 12px #000; }
+  .answer small { color: var(--accent-soft); }
+  .answer strong { font-size: clamp(35px,5vw,72px); margin-block: 10px 18px; }
+  .answer p { font-size: clamp(15px,1.4vw,20px); }
+  .answer p + p { color: #bfb9b1; font-size: .9rem; }
+  .compare { padding-inline: 20px; position: relative; }
+  .compare div { display: grid; align-items: center; }
+  .compare p { grid-area: 1/1; margin: auto; max-width: 62ch; font-size: clamp(16px,1.45vw,19px); color: #d5d2cd; text-wrap: balance; line-height: 1.5; }
+  button { margin-top: 24px; min-width: 252px; }
+  button[hidden] { display: none; }
+  [data-view="proof"] svg { transform: rotate(180deg); }
+  [data-view="wallet"] :is(.answer,.after), [data-view="proof"] :is(.entries,.before) { visibility: hidden; }
+  @media(max-width: 760px) {
+    .map { height: clamp(340px,45svh,470px); }
+    .galaxy { width: 176%; left: -38%; height: 110%; top: -5%; }
+    li:nth-child(1) { left: 24%; top: 60%; }
+    li:nth-child(2) { left: 27%; top: 37%; }
+    li:nth-child(3) { left: 71%; top: 63%; }
+    li:nth-child(4) { left: 76%; top: 37%; }
+    li span { font-size: 11px; }
+    li div { white-space: normal; width: 140px; }
+    em { display: none; }
+    .lead { line-height: 1.35; margin-top: 12px; }
+    .compare p { font-size: 15px; }
+    button { margin-top: 18px; }
+  }
+  @media(max-width: 400px) {
+    button.btn { font-size: 14px; padding-inline: 14px; }
+    .answer small { font-size: 11px; }
+  }
+  @media(max-height: 760px) {
+    .stage { padding-block: 82px 20px; }
+    .map { height: clamp(278px,44svh,308px); }
+    button { margin-top: 14px; }
+  }
+</style>
