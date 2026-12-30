@@ -1,0 +1,94 @@
+---
+import Layout from "../layouts/Layout.astro";
+import ProofJourney from "../components/ProofJourney.astro";
+import ProofExamples from "../components/ProofExamples.astro";
+---
+
+<Layout
+  pageClass="page-proof"
+  title="Kassiber Proof · Minimal disclosure for Bitcoin"
+  description="See what a zero-knowledge proof can show about a Bitcoin deposit or a tax calculation, what stays private and how to verify a report offline."
+>
+  <article class="container">
+    <header>
+      <div class="intro">
+        <h1 class="display">Kassiber Proof</h1>
+        <p class="lead">
+          One question shouldn’t cost you your entire Bitcoin history.
+        </p>
+        <p>
+          A zero-knowledge proof lets someone check the answer offline
+          without a copy of your books.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="/verify/">Verify a report</a>
+        </div>
+      </div>
+    </header>
+
+    <ProofExamples />
+    <ProofJourney />
+
+    <section class="vision" id="vision">
+      <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
+      <p>We’re asking exchanges to accept less data and working toward an open standard any wallet can use.</p>
+    </section>
+  </article>
+
+  <script>
+    // Trace the maze once when the explanation opens.
+    const scenes = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("in-view");
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.25 });
+    document.querySelectorAll(".maze").forEach(scene => scenes.observe(scene));
+  </script>
+</Layout>
+
+<style>
+  article { max-width: 1160px; }
+  header {
+    text-align: center;
+    padding-top: clamp(30px, 4vw, 64px);
+    margin-bottom: clamp(28px, 3.2vw, 48px);
+  }
+  :global(.page-proof .footer-sky .dither.is-fallback.dither--sunrise) {
+    background:
+      radial-gradient(ellipse 104% 75% at 50% calc(var(--rim) + 75%),
+        transparent 96%, #e0640b59 99%, #ffbc65 100%, #ed650b88 101%, transparent 113%),
+      radial-gradient(ellipse 50% 24% at 50% var(--rim), #ff7b1166, transparent);
+    mask-image: radial-gradient(circle, black 1.2px, #0003 1.6px);
+    mask-size: 3px 3px;
+  }
+  :global(.page-proof .footer-sky) { --rim: 45%; }
+  .intro {
+    animation: fade-in .85s var(--ease-out) both;
+    text-shadow: 0 1px 5px #000;
+  }
+  h1 { font-size: clamp(42px, 6.8vw, 90px); }
+  p { max-width: 62ch; margin-inline: auto; color: #cecbc8; font-size: clamp(16px, 1.4vw, 18px); line-height: 1.5; text-wrap: balance; }
+  .lead { max-width: none; color: var(--fg); font-size: clamp(19px, 2vw, 24px); letter-spacing: -.02em; margin: 20px auto 6px; }
+  .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; text-shadow: none; }
+  .vision {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 24px;
+    padding-top: clamp(58px, 7vw, 112px);
+    /* Let the existing footer sunrise meet the closing text. */
+    position: relative;
+    z-index: 1;
+    margin-bottom: calc(-40px - clamp(52px, 6.8vw, 92px));
+  }
+  .vision h2 { font-size: clamp(36px, 5vw, 68px); max-width: 24ch; text-wrap: balance; }
+  .vision p { max-width: 54ch; }
+  @media (max-width: 840px) {
+    article { padding-inline: 22px; }
+    h1 { font-size: clamp(39px, 11vw, 72px); }
+    .intro p { max-width: 35ch; margin-inline: auto; }
+    .actions .btn { font-size: 14px; padding: 13px 12px; gap: 6px; }
+  }
+</style>

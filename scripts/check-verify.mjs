@@ -11,12 +11,17 @@ import { basename, join, resolve } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
-// Every page links to the check. Only its own page may load the code.
+// The menus explain proofs, the footer keeps the direct check available.
+// Only the verifier itself may load the proof engine.
 const pages = readdirSync("dist", { recursive: true }).filter(path => path.endsWith(".html") && path !== "verify/kassiber-verify.html");
-assert(pages.length > 5);
+assert(pages.includes("proof/index.html") && pages.includes("verify/index.html"));
 for (const path of pages) {
   const html = readFileSync("dist/" + path, "utf8");
-  assert(html.split('href="/verify/"').length > 3, path + " lacks the nav, menu or footer link");
+  const header = html.match(/<header class="nav".*?<\/header>/s)?.[0] ?? "";
+  assert.match(header, /<nav [^>]*class="nav-pill".*?href="\/proof".*?<\/nav>/s, path);
+  assert.match(header, /id="nav-menu".*?href="\/proof"/s, path);
+  assert(!header.includes('href="/verify/"'), path);
+  assert.match(html, /<footer\b.*?href="\/verify\/".*?<\/footer>/s, path);
   const code = html + [...html.matchAll(/\/_astro\/([^"' )]+\.js)/g)].map(([, name]) => readFileSync("dist/_astro/" + name, "utf8")).join("");
   assert.equal(/kassiber-proof\.[\w-]+\.wasm/.test(code), path === "verify/index.html", path);
 }
@@ -24,7 +29,7 @@ assert(!/<(script|img|iframe|video|source)\b[^>]*\ssrc="(https?:)?\/\//.test(rea
 
 const folder = mkdtempSync(join(tmpdir(), "verify-"));
 const save = (name, bytes) => { writeFileSync(join(folder, name), bytes); return join(folder, name); };
-const types = { html: "text/html", js: "text/javascript", css: "text/css", wasm: "application/wasm", pdf: "application/pdf" };
+const types = { html: "text/html", js: "text/javascript", css: "text/css", svg: "image/svg+xml", wasm: "application/wasm", pdf: "application/pdf" };
 const headers = Object.fromEntries(readFileSync("dist/_headers", "utf8").split("\n").slice(1).filter(Boolean)
   .map(line => line.trim().split(/: (.*)/s).slice(0, 2)));
 assert.equal(headers["Permissions-Policy"], "camera=()");
@@ -104,6 +109,145 @@ const shot = async name => {
 };
 
 try {
+  async function checkBlackHole(selector) {
+    await page(`document.querySelector('${selector}').parentElement.scrollIntoView({block:'start', behavior:'instant'})`);
+    await until(`(() => {
+      const canvas = document.querySelector('${selector}');
+      return canvas.height === 104 && canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((v, i) => i % 4 === 0 && v > 200);
+    })()`, "black hole");
+  }
+  for (const width of [1280, 390]) {
+    const reduced = width === 390;
+    await send("Emulation.setEmulatedMedia", {
+      features: [{ name: "prefers-reduced-motion", value: reduced ? "reduce" : "no-preference" }],
+    });
+    await send("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: width < 600 });
+    await send("Page.navigate", { url: "about:blank" });
+    await send("Page.navigate", { url: site + "/proof/" });
+    await until(`document.readyState === 'complete' && !!document.querySelector('main a[href="/verify/"]')`, "proof page");
+    await page("document.fonts.ready.then(() => true)");
+    assert(await page("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    assert.equal(await page(`document.querySelector(".journey a[download]").pathname`), "/verify/kassiber-verify.html");
+    if (process.env.VERIFY_SHOTS) await wait(1500);
+    assert(await page(`!!document.querySelector('#inside .sky') && !document.querySelector('main [data-mode=horizon]')`));
+    assert(await page(`Array.from(document.querySelectorAll(".page-proof .dither.is-fallback")).every(el =>
+      getComputedStyle(el).backgroundImage.match(/radial-gradient/g)?.length === 2)`), "static sunrise");
+    await shot("proof-hero-" + width);
+    const examples = "document.getElementById('inside')";
+    await page(`${examples}.scrollIntoView({block:'center', behavior:'instant'})`);
+    const select = value => page(`${examples}.querySelector('[value="${value}"]').closest('label').click()`);
+    const scene = `${examples}.querySelector('.sky')`;
+    const inBounds = () => page(`(() => {
+      const shown = [...${scene}.querySelectorAll('.point span, .outcome > *')].filter(el => el.getClientRects().length);
+      const rects = shown.map(el => el.getBoundingClientRect());
+      return rects.every((a, i) => a.left >= 0 && a.right <= document.documentElement.clientWidth &&
+        rects.slice(i + 1).every(b => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom));
+    })()`);
+    await until(`(() => {
+      const canvas = ${scene}.querySelector('canvas');
+      return canvas.width && canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some(v => v);
+    })()`, "galaxy");
+    assert.equal(await page(`${examples}.querySelector('[name=example]:checked').value`), "date");
+    for (const [topic, source, privateText, result, detail, withheld] of [
+      ["date", "Wallet export", /2018|2019|20 Feb|0\.12 BTC/, /1 Mar 2021/, /All wallets signed/, /individual receipt dates/],
+      ["deposit", "Transaction log", /Cold storage|0\.42 BTC|d68a/, /0\.25 BTC/, /0 untraced inputs/, /earlier IDs/],
+      ["gain", "Trade history", /12 Feb|2,400/, /€4,000/, /Cost basis €10,500/, /individual trades/],
+    ]) {
+      await select(topic);
+      if (process.env.VERIFY_SHOTS && !reduced) await wait(550);
+      const records = await page(`${scene}.innerText`);
+      assert.match(records, privateText);
+      assert.doesNotMatch(records, detail);
+      assert(await inBounds(), "records fit " + topic);
+      assert(await page(`${examples}.querySelector('.switch').innerText.includes("${source}")`));
+      assert.doesNotMatch(await page(`${examples}.innerText`), withheld);
+      if (topic === "gain") await shot("proof-records-" + width);
+      await select("proof");
+      if (process.env.VERIFY_SHOTS && !reduced) await wait(1100);
+      const shared = await page(`${scene}.innerText`);
+      assert.match(shared, result);
+      assert.match(shared, detail);
+      if (topic !== "gain") assert.match(shared, /ab45…725d/, "the proof still identifies the deposit");
+      assert.doesNotMatch(shared, privateText);
+      assert.match(await page(`${examples}.innerText`), withheld);
+      assert(await inBounds(), "result fits " + topic);
+      await shot("proof-" + topic + "-" + width);
+      await select("records");
+      assert.equal(await page(`${scene}.innerText`), records);
+    }
+    await select("date");
+    await select("proof");
+    await select("gain");
+    assert.match(await page(`${scene}.innerText`), /€4,000/);
+    assert.doesNotMatch(await page(`${scene}.innerText`), /12 Feb|2,400|2018/);
+    await select("records");
+    assert.doesNotMatch(await page("document.querySelector('main').textContent"), /£|GBP|shortened IDs|shortened transaction IDs/);
+    assert.equal(await page("document.querySelector('header figure figcaption, #exchanges')"), null);
+
+    const maze = "document.querySelector('#maze fieldset')";
+    assert.equal(await page(`${maze}.closest('details').open`), false);
+    await page(`${maze}.closest('details').querySelector('summary').click()`);
+    assert.match(await page(`${maze}.innerText`), /zero-knowledge proof \(ZKP\)/);
+    await page(`${maze}.scrollIntoView({block:'center', behavior:'instant'})`);
+    await until(`${maze}.closest('.in-view') !== null`, "maze in view");
+    if (process.env.VERIFY_SHOTS && !reduced) await wait(2100);
+    await shot("proof-maze-" + width);
+    for (const [step, text] of [/know a path/, /check my answer/, /Different exit/].entries()) {
+      await page(`${maze}.querySelectorAll('label')[${step}].click()`);
+      assert.match(await page(`${maze}.innerText`), text);
+      assert.equal(await page(`${maze}.querySelector('.route').getClientRects().length > 0`), step === 0);
+      assert.equal(await page(`${maze}.querySelector('.match').getClientRects().length > 0`), step === 1);
+      assert.equal(await page(`${maze}.querySelector('.changed').getClientRects().length > 0`), step === 2);
+      if (step !== 0) assert.equal(await page(`${maze}.querySelector('.answer text').textContent`), "A → B");
+      if (step !== 0 && process.env.VERIFY_SHOTS) {
+        await wait(550);
+        await shot((step === 1 ? "proof-claim-" : "proof-exit-") + width);
+      }
+    }
+    await page(`${maze}.closest('details').querySelector('summary').click()`);
+    const journey = "document.querySelector('.journey')";
+    await page(`${journey}.scrollIntoView({block:'center', behavior:'instant'})`);
+    assert.equal(await page(`${journey}.querySelectorAll('li').length`), 3);
+    await until(`(() => {
+      const canvas = ${journey}.querySelector('canvas');
+      return canvas.width > 0 && canvas.getContext("2d").getImageData(canvas.width/2, canvas.height/2, 1, 1).data[3] > 0;
+    })()`, "proof flow");
+    // The page clips horizontal overflow, so check the illustrated steps themselves.
+    assert(await page(`Array.from(${journey}.querySelectorAll('li p')).every(p =>
+      p.getBoundingClientRect().right <= document.documentElement.clientWidth)`));
+    const details = `${journey}.querySelector('details')`;
+    assert.equal(await page(`${details}.open`), false);
+    if (process.env.VERIFY_SHOTS && !reduced) await wait(3600);
+    await shot("proof-steps-" + width);
+    await page(`${details}.querySelector('summary').click()`);
+    assert.match(await page(`${details}.innerText`), /Jolt.*Akita to lock in/);
+    assert(await page("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    await page(`${details}.querySelector('summary').click()`);
+
+    const privacy = `${journey}.querySelectorAll('details')[1]`;
+    assert.equal(await page(`${privacy}.open`), false);
+    await page(`${privacy}.querySelector('summary').click()`);
+    assert.match(await page(`${privacy}.innerText`), /Electrum server/);
+    await page(`${privacy}.querySelector('summary').click()`);
+
+    const offline = `${journey}.querySelectorAll('details')[2]`;
+    await page(`${offline}.querySelector('summary').click()`);
+    assert.match(await page(`${offline}.innerText`), /The file contains the proof/);
+    assert.match(await page(`${offline}.innerText`), /printed financial rows/);
+    await page(`${offline}.querySelector('summary').click()`);
+
+    await page("document.querySelector('.vision').scrollIntoView({block:'start', behavior:'instant'})");
+    assert.match(await page("document.querySelector('.vision').innerText"), /You shouldn’t have to prove anything to use Bitcoin/);
+    await page("document.querySelector('.footer-maker img').decode()");
+    assert(await page("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
+    await shot("proof-vision-" + width);
+  }
+  await send("Page.navigate", { url: site + "/" });
+  await until("!!document.querySelector('.proof canvas.hole')", "homepage proof note");
+  await checkBlackHole(".proof canvas.hole");
+  await send("Emulation.setEmulatedMedia", { features: [] });
+  console.log("Passed /proof/");
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 1250, deviceScaleFactor: 1, mobile: false });
   const example = resolve("src/lib/kassiber-verify/example.pdf");
   const bytes = readFileSync(example);
