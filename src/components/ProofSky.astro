@@ -1,12 +1,5 @@
 ---
-// An illustrative, fully traced deposit with three starting outputs. The
-// difference from the deposit can cover change and transaction fees.
-const entries = [
-  ["0.14 BTC", "12 May 2018", "Savings", "1L8h…v2Yk"],
-  ["0.08 BTC", "04 Sep 2019", "Mobile", "3FSd…k9cb"],
-  ["0.06 BTC", "20 Feb 2021", "Cold storage", "bc1q…c7v2"],
-  ["0.25 BTC", "Deposit", "Exchange", "ab45…725d"],
-];
+import { entries, before } from "../lib/proof-example";
 ---
 <header class="proof-sky" data-view="wallet">
   <div class="stage">
@@ -25,14 +18,14 @@ const entries = [
       </ul>
       <div class="answer">
         <small>All starting payments before</small>
-        <strong class="display">1 March 2021</strong>
+        <strong class="display">{before}</strong>
         <p>0.25 BTC · ab45…725d</p>
         <p>All wallets signed</p>
       </div>
     </div>
     <div class="compare">
       <div aria-live="polite">
-        <p class="before">An exchange asks whether the payments behind this deposit arrived before March 2021.</p>
+        <p class="before">An exchange asks whether all three payments behind this 0.25 BTC deposit arrived before {before}.</p>
         <p class="after">The exchange can verify the answer offline. The proof leaves out earlier addresses, amounts and exact payment dates.</p>
       </div>
       <button class="btn btn-primary btn-lg" hidden>
@@ -42,7 +35,7 @@ const entries = [
     </div>
     <p class="status">Kassiber Proof is experimental and unaudited.</p>
   </div>
-  <noscript>A zero-knowledge proof lets the recipient check the cutoff without a list of individual dates and addresses.</noscript>
+  <noscript>A zero-knowledge proof lets the recipient check whether the payments arrived before {before} without seeing individual dates and addresses.</noscript>
 </header>
 <script>
   import { proofSky } from "../lib/proof-sky";

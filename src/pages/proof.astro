@@ -1,7 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import ProofSky from "../components/ProofSky.astro";
-import ProofRisk from "../components/ProofRisk.astro";
 import ProofJourney from "../components/ProofJourney.astro";
 import ProofEvidence from "../components/ProofEvidence.astro";
 import { GITHUB_REPOSITORY_URL } from "../lib/site";
@@ -15,18 +14,20 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
   <article>
     <ProofSky />
     <div class="container" id="inside">
-      <ProofRisk />
       <ProofJourney />
       <ProofEvidence />
       <section class="standard" aria-labelledby="standard">
-        <h2 class="display" id="standard">Towards an open proof standard for Bitcoin</h2>
-        <p>We’re asking exchanges to accept less data. Our goal is a proof any wallet can create and any exchange can verify, with clear rules for what it checks and what it reveals.</p>
-        <p>If you work at an exchange or a regulatory agency, bring us one question you need answered. Let’s test what a proof can establish, where you need more evidence and what you can stop collecting.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20%E2%80%94%20Verification%20question">Propose a test case <span aria-hidden="true">→</span></a>
-          <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical overview <span aria-hidden="true">↗</span></a>
+        <div>
+          <h2 class="display" id="standard">Towards an open proof standard for Bitcoin</h2>
+          <p>Our goal is a proof any wallet can create and any exchange can verify, with clear rules for what it checks and what it reveals.</p>
+          <a class="technical" href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/kassiber-proof.md`}>Read the technical overview <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="note">Kassiber Proof is experimental and unaudited. Please use fictional data.</p>
+        <div>
+          <p>A wallet export can sit in a support ticket for years. If it leaks, it can tie a customer’s name to their payment history. That’s why we’re asking exchanges to collect less.</p>
+          <p>If you work at an exchange or a regulatory agency, bring us one question you need answered. Let’s test what a proof can establish and where you still need evidence.</p>
+          <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20%E2%80%94%20Verification%20question">Propose a test case <span aria-hidden="true">→</span></a>
+          <p class="note">Kassiber Proof is experimental and unaudited. Please use fictional data.</p>
+        </div>
       </section>
       <section class="vision" id="vision">
         <h2 class="display">You shouldn’t have to prove anything to use Bitcoin.</h2>
@@ -37,7 +38,6 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
 </Layout>
 <style>
   .container { max-width: 1160px; }
-  section { text-align: center; }
   h2 { font-size: clamp(38px, 4.3vw, 56px); text-wrap: balance; }
   p {
     color: #bfbdb9;
@@ -47,12 +47,43 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
     margin: 24px auto 0;
     text-wrap: balance;
   }
-  .standard h2 { margin: auto; max-width: 24ch; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; margin-top: 32px; }
-  .actions a:not(.btn) { color: var(--accent-soft); text-underline-offset: .23em; }
-  .actions a:not(.btn):hover { text-decoration: underline; }
-  .note { font-size: 15px; color: var(--fg-muted); margin-top: 20px; }
-  .vision { position: relative; z-index: 1; margin: clamp(134px, 17vw, 255px) auto -80px; }
+  .standard {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    gap: clamp(40px,7vw,100px);
+    padding-block: clamp(40px,5vw,76px);
+    border-block: 1px solid var(--border);
+  }
+  .standard::before, .standard::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    bottom: -8px;
+    width: 15px;
+    background:
+      linear-gradient(#ffffff55 0 0) 50% 0 / 1px 15px,
+      linear-gradient(#ffffff55 0 0) 50% 100% / 1px 15px,
+      linear-gradient(#ffffff55 0 0) 0 7px / 15px 1px,
+      linear-gradient(#ffffff55 0 0) 0 calc(100% - 7px) / 15px 1px;
+    background-repeat: no-repeat;
+  }
+  .standard::before { left: -7px; }
+  .standard::after { right: -7px; }
+  .standard h2 { max-width: 16ch; }
+  .standard p { margin: 0; font-size: clamp(16px,1.42vw,18px); text-wrap: pretty; }
+  .standard h2 + p { margin-top: 24px; }
+  .standard p + p { margin-top: 16px; }
+  .standard .btn { margin-top: 26px; }
+  .technical { display: inline-block; margin-top: 24px; color: var(--accent-soft); text-underline-offset: .23em; }
+  .technical:hover { text-decoration: underline; }
+  .standard .note { font-size: 14px; color: var(--fg-muted); margin-top: 16px; }
+  @media (max-width: 900px) {
+    .standard { max-width: 590px; margin-inline: auto; grid-template-columns: 1fr; gap: 28px; }
+    .standard h2 { max-width: 20ch; }
+    .technical { margin-top: 18px; }
+  }
+  .vision { text-align: center; position: relative; z-index: 1; margin: clamp(134px, 17vw, 255px) auto -80px; }
   .vision h2 { margin: auto; max-width: 24ch; font-size: clamp(38px, 5vw, 70px); }
   :global(.page-proof .footer-sky) { --rim: 45%; }
   :global(.page-proof .footer-sky .dither.is-fallback.dither--sunrise) {

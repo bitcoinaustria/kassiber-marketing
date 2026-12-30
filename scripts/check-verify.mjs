@@ -156,6 +156,7 @@ try {
     await drawn(".proof-sky canvas");
     assert(await fits(), "proof content fits " + width);
     assert.match(await read(".proof-sky"), /12 May 2018/);
+    assert.match(await read(".before"), /0\.25 BTC deposit arrived before 1 March 2021/);
     const distance = await page(`${sky}.offsetHeight - ${sky}.firstElementChild.offsetHeight`);
     assert.equal(distance > 0, !reduced, "scroll animation respects reduced motion");
     assert.match(await read(".proof-sky .status"), /experimental and unaudited/);
@@ -178,8 +179,6 @@ try {
         assert.doesNotMatch(content, /All wallets signed/);
       }
     }
-    await center(".risk");
-    await shot("risk-" + width);
     await center(".journey");
     await drawn(".journey canvas");
     await shot("journey-" + width);

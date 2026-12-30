@@ -1,8 +1,9 @@
 ---
+import { before } from "../lib/proof-example";
 import { GITHUB_REPOSITORY_URL } from "../lib/site";
 const stages = [
   ["Private records", "The holder selects the deposit. Each wallet on the path signs a message tied to that deposit."],
-  ["The rule", "On the holder’s device, a program checks the signatures, traces the payments through Bitcoin blocks and tests the cutoff date."],
+  ["The rule", `Kassiber checks the signatures and traces the payments through Bitcoin blocks to verify that all three arrived before ${before}.`],
   ["Independent verification", "The exchange opens the PDF offline. The verifier checks the result, confirms the proof belongs to the file and shows whether Kassiber approved the program."],
 ];
 ---
