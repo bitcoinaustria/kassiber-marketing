@@ -1,0 +1,44 @@
+---
+import Wordmark from "./Wordmark.astro";
+---
+
+<figure>
+  <figcaption><Wordmark /> Example proof</figcaption>
+  <div class="amount">0.25 BTC</div>
+  <p>Deposit <span>ab45…725d</span></p>
+  <dl>
+    <div><dt>Confirmed transactions</dt><dd>3</dd></div>
+    <div><dt>Earliest year</dt><dd>2019</dd></div>
+    <div><dt>Links stated by the holder</dt><dd>1</dd></div>
+    <div><dt>Untraced inputs</dt><dd>0</dd></div>
+  </dl>
+</figure>
+
+<style>
+  figure {
+    --pad: clamp(18px, 3.4vw, 38px);
+    position: relative;
+    width: 100%;
+    max-width: 405px;
+    margin: auto;
+    color: #302c27;
+    background: linear-gradient(108deg, #f8f3e9, #eae4d7);
+    padding: var(--pad) var(--pad) calc(var(--pad) + 10px);
+    mask: conic-gradient(from -45deg at bottom, black 90deg, transparent 0) bottom / 12px 6px repeat-x,
+      linear-gradient(black 0 0) top / 100% calc(100% - 5.5px) no-repeat;
+    transform: rotate(2deg);
+  }
+  figcaption, dl > div, p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  figcaption, p, dd { font: 400 clamp(12px, 1.4vw, 14px)/1.45 var(--font-mono); }
+  figcaption { border-bottom: 1px dashed #938b7f; padding-bottom: 22px; }
+  figcaption :global(svg) { width: 84px; }
+  .amount { font-size: clamp(38px, 4vw, 52px); letter-spacing: -.045em; margin: 18px 0 4px; }
+  dl { border-top: 1px dashed #938b7f; padding-top: 18px; margin-top: 24px; }
+  dl > div { font-size: clamp(14px, 1.5vw, 16px); line-height: 1.5; }
+  dl > div + div { margin-top: 10px; }
+</style>
