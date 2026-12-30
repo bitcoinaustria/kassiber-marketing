@@ -18,9 +18,13 @@ assert(pages.includes("proof/index.html") && pages.includes("verify/index.html")
 for (const path of pages) {
   const html = readFileSync("dist/" + path, "utf8");
   const header = html.match(/<header class="nav".*?<\/header>/s)?.[0] ?? "";
-  assert.match(header, /<nav [^>]*class="nav-pill".*?href="\/proof".*?<\/nav>/s, path);
-  assert.match(header, /id="nav-menu".*?href="\/proof"/s, path);
-  assert(!header.includes('href="/verify/"'), path);
+  if (path === "proof/index.html") {
+    assert.match(header, /<nav [^>]*class="nav-pill".*?href="\/verify\/".*?<\/nav>/s, path);
+  } else {
+    assert.match(header, /<nav [^>]*class="nav-pill".*?href="\/proof".*?<\/nav>/s, path);
+    assert.match(header, /id="nav-menu".*?href="\/proof"/s, path);
+    assert(!header.includes('href="/verify/"'), path);
+  }
   assert.match(html, /<footer\b.*?href="\/verify\/".*?<\/footer>/s, path);
   const code = html + [...html.matchAll(/\/_astro\/([^"' )]+\.js)/g)].map(([, name]) => readFileSync("dist/_astro/" + name, "utf8")).join("");
   assert.equal(/kassiber-proof\.[\w-]+\.wasm/.test(code), path === "verify/index.html", path);
@@ -130,31 +134,50 @@ try {
     assert(await page("document.documentElement.scrollWidth <= document.documentElement.clientWidth"));
     const main = "document.querySelector('main')";
     assert.equal(await page(`${main}.querySelectorAll('input[type=radio], [role=tab]').length`), 0);
-    assert.equal(await page(`${main}.querySelector('a[download]').pathname`), "/verify/kassiber-verify.html");
-    assert(await page(`Array.from(document.querySelectorAll(".page-proof .dither.is-fallback")).every(el =>
+    assert.equal(await page(`${main}.querySelector('a.offline').pathname`), "/verify/kassiber-verify.html");
+    assert(await page(`Array.from(document.querySelectorAll(".page-proof .footer-sky .dither.is-fallback")).every(el =>
       getComputedStyle(el).backgroundImage.match(/radial-gradient/g)?.length === 2)`), "static sunrise");
-    const flow = `${main}.querySelector('header figure')`;
-    const receipt = "document.querySelector('#inside figure')";
-    assert.match(await page(`${flow}.innerText`), /Vault/);
-    assert.match(await page(`${flow}.innerText`), /0\.25 BTC/);
-    const shared = await page(`${receipt}.innerText`);
-    assert.match(shared, /0\.25 BTC/);
-    assert.match(shared, /ab45…725d/);
-    assert.match(shared, /Links stated by the holder\s+1/);
-    assert.doesNotMatch(shared, /Vault|bc1q|d68a/);
-    assert.match(await page(`${main}.innerText`), /Everything printed in the PDF is visible\. Anyone/);
-    // The global page wrapper clips overflow. Check the content bounds directly.
-    const fits = () => page(`Array.from(${main}.querySelectorAll("h1, h2, p, a, figure, li, dt, dd, summary, .deposit, .deposit strong"))
+    const sky = "document.querySelector('.proof-sky')";
+    const sample = await page(`${main}.querySelector('a[download$=".pdf"]').pathname`);
+    assert.deepEqual(readFileSync("dist" + sample), readFileSync("src/lib/kassiber-verify/example.pdf"));
+    assert.match(await page(`${sky}.innerText`), /2 May 2023/);
+    const trailsVisible = `(() => {
+      const canvas = ${sky}.querySelector('.illustration canvas');
+      return canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height)
+        .data.some((value, i) => i % 4 === 3 && value > 0);
+    })()`;
+    await until(trailsVisible, "sales trails");
+    const fits = () => page(`Array.from(${main}.querySelectorAll("h1, h2, p, a, button, li, .totals, strong, summary"))
       .every(el => {
         const rect = el.getBoundingClientRect();
         return rect.left >= 0 && rect.right <= document.documentElement.clientWidth && el.scrollWidth <= el.clientWidth + 1;
       })`);
     assert(await fits(), "proof content fits " + width);
-    if (process.env.VERIFY_SHOTS && !reduced) await wait(3300);
     await shot("proof-hero-" + width);
-    await page(`${receipt}.scrollIntoView({block:'center', behavior:'instant'})`);
-    await shot("proof-deposit-" + width);
-    for (const [index, fact] of [/1 March 2021/, /annual proceeds/, /Electrum server/, /records\. Jolt produces.*uses Akita/s].entries()) {
+    for (const step of ["gain", "sales"]) {
+      await page(`${sky}.querySelector('button').click()`);
+      const other = step === "gain" ? "sales" : "gain";
+      await until(`getComputedStyle(${sky}.querySelector('.${step}')).opacity === "1" &&
+        getComputedStyle(${sky}.querySelector('.${other}')).visibility === "hidden"`, "proof view");
+      await until(step === "gain" ? `!${trailsVisible}` : trailsVisible, "trails in " + step);
+      const content = await page(`${sky}.innerText`);
+      if (step === "gain") {
+        assert.match(content, /zero-knowledge proof/);
+        assert.match(content, /£15,297\.11/);
+        assert.match(content, /£28,932\.19/);
+        assert.match(content, /£13,632\.16/);
+        assert.doesNotMatch(content, /May|Mar|Dec|Jul|BTC/);
+      } else {
+        assert.match(content, /0\.10 BTC/);
+        assert.doesNotMatch(content, /£15,297/);
+      }
+      assert(await fits(), "proof fits " + step);
+      if (process.env.VERIFY_SHOTS && !reduced) await wait(1000);
+      await shot("proof-" + step + "-" + width);
+    }
+    await page(`document.querySelector('#inside').scrollIntoView({block:'start',behavior:'instant'})`);
+    await shot("proof-story-" + width);
+    for (const [index, fact] of [/untraced inputs/, /1 March 2021/, /annual proceeds/, /Electrum server/, /records\. Jolt produces.*uses Akita/s].entries()) {
       const detail = `${main}.querySelectorAll('details')[${index}]`;
       assert.equal(await page(`${detail}.open`), false);
       await page(`${detail}.querySelector('summary').click()`);
@@ -211,6 +234,7 @@ try {
     let seen = await answer();
     assert.equal(seen.good, "true");
     assert.match(seen.text, /Program approved by Kassiber/);
+    assert.match(seen.text, /15,297\.11/, "sample gain on /proof");
     assert.equal(seen.title, "Zero-knowledge proof verified");
     assert.match(seen.text, /Compare these figures with the report/);
     assert.equal(await page("document.activeElement.id"), "verdict");

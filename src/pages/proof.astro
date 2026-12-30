@@ -1,71 +1,61 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import ProofFlow from "../components/ProofFlow.astro";
-import ProofReceipt from "../components/ProofReceipt.astro";
+import ProofHorizon from "../components/ProofHorizon.astro";
+import example from "../lib/kassiber-verify/example.pdf?url";
 import { GITHUB_REPOSITORY_URL } from "../lib/site";
 ---
 
 <Layout
   pageClass="page-proof"
   title="Kassiber Proof · Zero-knowledge proofs for Bitcoin reports"
-  description="See what an exchange can check about one Bitcoin deposit, what stays out of the proof and how to verify a Kassiber report offline."
+  description="Explore zero knowledge with a sample Bitcoin tax report. Check the calculation offline without access to the sender’s books."
 >
   <article class="container">
-    <header>
-      <p class="label">Kassiber Proof</p>
-      <h1 class="display">How much should one deposit reveal?</h1>
-      <p class="lead">
-        An exchange asks where your bitcoin came from. With a zero-knowledge
-        proof, they can check the trail without a copy of your wallet history.
-      </p>
-      <ProofFlow />
-      <a class="btn btn-primary btn-lg" href="/verify/">Verify a report <span aria-hidden="true">→</span></a>
-    </header>
+    <ProofHorizon />
 
-    <section class="example" id="inside" aria-labelledby="example-title">
-      <div>
-        <h2 class="display" id="example-title">What the proof shows</h2>
-        <p>
-          For this 0.25 BTC deposit, the exchange can verify three confirmed
-          Bitcoin transactions going back to 2019. The proof leaves out
-          earlier transaction IDs, addresses and amounts.
-        </p>
-        <p>
-          One transfer went through a broker. The blockchain shows your
-          payment and the later withdrawal, but it can’t link the two.
-          That’s why the proof lists one link as <em>stated by the holder</em>.
-        </p>
+    <section class="sharing" id="inside" aria-labelledby="sharing-title">
+      <h2 class="display" id="sharing-title">Check the calculation yourself.</h2>
+      <p>
+        Download the <a href={example} download="Kassiber-sample.pdf">sample tax report</a> and
+        open it in the verifier. Your browser checks the zero-knowledge
+        proof and shows the totals Kassiber calculated under UK tax rules.
+      </p>
+      <p>
+        On page 9 you’ll find the same £15,297.11 gain from the four sales,
+        after £2.92 in fees.
+      </p>
+      <p>
+        Now look at page 8. <strong>The proof keeps the trades private, but
+        this PDF lists every one.</strong> Always preview what you’re sharing.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary btn-lg" href="/verify/">Verify a report <span aria-hidden="true">→</span></a>
+        <a class="offline" href="/verify/kassiber-verify.html" download="kassiber-verify.html">Download offline verifier <span aria-hidden="true">↓</span></a>
       </div>
-      <ProofReceipt />
-    </section>
-
-    <section class="sharing" aria-labelledby="sharing-title">
-      <h2 class="display" id="sharing-title">Before you share the PDF</h2>
-      <p>
-        In your source-of-funds report, include the deposit’s transaction ID
-        and select <strong>Include Kassiber Proof</strong>. Kassiber creates the
-        proof on your computer and embeds it in the PDF.
-      </p>
-      <p>
-        Read the preview. <strong>Everything printed in the PDF is visible.</strong> Anyone
-        with the full deposit ID can also look up earlier payments
-        on the public blockchain.
-      </p>
-      <p>
-        The recipient can check the original file offline. They don’t need
-        your book, a Kassiber account or a connection to a server.
-      </p>
-      <a href="/verify/kassiber-verify.html" download="kassiber-verify.html">Download the offline verifier <span aria-hidden="true">↓</span></a>
     </section>
 
     <section class="questions" aria-label="More about Kassiber Proof">
+      <details>
+        <summary>What can an exchange check about a deposit?</summary>
+        <p>
+          In a source-of-funds report, include the deposit’s transaction ID
+          and select <strong>Include Kassiber Proof</strong>. The exchange can
+          check the amount and how many confirmed Bitcoin transactions led
+          to it. The verifier flags untraced inputs and counts links you
+          supplied separately, such as a transfer through a broker.
+        </p>
+        <p>
+          The proof leaves out earlier transaction IDs, addresses and amounts.
+          Anyone with the deposit ID can still follow public transactions on
+          the blockchain.
+        </p>
+      </details>
       <details>
         <summary>Can I show when the coins arrived?</summary>
         <p>
           For eligible deposits, you can show that every starting payment arrived
           before a cutoff such as 1 March 2021. Each wallet on the path must sign
           a message and every link must be traceable on the blockchain.
-          The broker transfer above wouldn’t qualify.
         </p>
         <p>
           The proof leaves out individual receipt dates, keys and signatures.
@@ -74,7 +64,7 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
         </p>
       </details>
       <details>
-        <summary>What can my accountant check?</summary>
+        <summary>Which tax figures does the proof cover?</summary>
         <p>
           The proof lets your accountant check that Kassiber calculated annual
           proceeds, cost basis and gain from your entries using the selected
@@ -134,42 +124,22 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
 
 <style>
   article { max-width: 1140px; }
-  header, .vision { text-align: center; }
-  header { padding-block: clamp(54px, 6vw, 100px) clamp(86px, 10vw, 148px); }
-  .label { font: 400 15px/1.3 var(--font-mono); color: var(--accent-soft); }
-  h1, h2 { text-wrap: balance; }
-  h1 { margin: 22px auto 0; max-width: 17ch; font-size: clamp(52px, 6.6vw, 88px); }
-  .lead, section p {
+  .vision { text-align: center; }
+  h2 { font-size: clamp(36px, 4.3vw, 56px); text-wrap: balance; }
+  section p {
     color: #bfbdb9;
     font-size: clamp(17px, 1.55vw, 19px);
     line-height: 1.6;
     text-wrap: pretty;
   }
-  .lead {
-    max-width: 57ch;
-    margin: 26px auto 12px;
-    font-size: clamp(18px, 1.75vw, 22px);
-    line-height: 1.48;
-    text-wrap: balance;
-  }
-  header a { margin-top: 12px; }
-  header a span { font-size: 19px; line-height: 1; }
-  h2 { font-size: clamp(36px, 4.3vw, 56px); }
   h2 + p { margin-top: 26px; }
   p + p { margin-top: 18px; }
-  em, strong { font-style: normal; font-weight: 500; color: var(--fg); }
-  .example {
-    max-width: 980px;
-    display: grid;
-    grid-template-columns: 1.08fr 1fr;
-    align-items: center;
-    margin-inline: auto;
-    gap: clamp(52px, 8vw, 116px);
-  }
+  strong { font-weight: 500; color: var(--fg); }
   .sharing, .questions { max-width: 680px; margin-inline: auto; }
-  .sharing { margin-top: clamp(90px, 12vw, 164px); }
-  section a { color: var(--accent-soft); text-underline-offset: .23em; }
-  section a:hover { text-decoration: underline; }
+  .sharing { margin-top: clamp(84px, 10vw, 140px); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; margin-top: 30px; }
+  section a:not(.btn) { color: var(--accent-soft); text-underline-offset: .23em; }
+  section a:not(.btn):hover, p a { text-decoration: underline; }
   p + a { display: inline-block; margin-top: 20px; padding-block: 4px; }
   .questions { margin-top: clamp(46px, 6vw, 84px); border-bottom: 1px solid var(--border-strong); }
   details { border-top: 1px solid var(--border-strong); }
@@ -206,22 +176,8 @@ import { GITHUB_REPOSITORY_URL } from "../lib/site";
     mask-image: radial-gradient(circle, black 1.2px, #0003 1.6px);
     mask-size: 3px 3px;
   }
-  @media (min-width: 761px) and (max-height: 920px) {
-    header { padding-top: clamp(38px, 6vh, 58px); }
-    h1 { font-size: max(50px, min(6.6vw, 8.6vh)); margin-top: 16px; }
-    .lead { font-size: max(17px, min(1.9vw, 2.45vh)); margin-top: 20px; }
-    header :global(figure) { max-width: clamp(750px, 105vh, 1010px); }
-  }
   @media (max-width: 760px) {
-    article { padding-inline: 24px; }
-    h1 { font-size: clamp(39px, 9.7vw, 62px); margin-top: 18px; }
-    .lead { margin-block: 20px 48px; }
-    header a { margin-top: 48px; }
-    .example { grid-template-columns: 1fr; gap: 44px; }
-  }
-  @media (max-width: 370px) {
-    header { padding-top: 36px; }
-    h1 { font-size: 9.7vw; }
-    .lead { font-size: 17px; }
+    article { padding-inline: 22px; }
+    .actions { flex-direction: column; align-items: start; }
   }
 </style>
