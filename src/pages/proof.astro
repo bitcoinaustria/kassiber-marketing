@@ -16,7 +16,7 @@ import ProofJourney from "../components/ProofJourney.astro";
       <section class="standard" id="standard" aria-labelledby="vision">
         <h2 class="display" id="vision">A future where financial privacy is the default.</h2>
         <p>We believe sharing your financial information should be your choice. If the law requires you to prove one thing, you should be able to keep the rest private.</p>
-        <p class="draft">We’re drafting an open standard to help reduce what you’re forced to share.</p>
+        <p class="draft">We’re building on others’ work toward an open standard for sharing less.</p>
         <a class="btn btn-primary" href="mailto:office@bitcoin-austria.at?subject=Kassiber%20Proof%20Collaboration">Help shape the standard <span aria-hidden="true">→</span></a>
       </section>
     </div>
@@ -79,8 +79,7 @@ import ProofJourney from "../components/ProofJourney.astro";
   .page-proof article summary::-webkit-details-marker { display: none; }
   .page-proof article summary::after {
     content: ""; flex: none; width: 12px; height: 12px;
-    /* Leave room for the corners when the plus rotates into a cross. */
-    margin-inline-end: 3px;
+    margin-inline-end: 3px; /* Room for the corners during rotation. */
     background:
       linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
       linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;

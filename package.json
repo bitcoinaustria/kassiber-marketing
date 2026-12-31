@@ -14,10 +14,12 @@
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/jetbrains-mono": "^5.3.0",
-    "astro": "^7.0.3"
+    "astro": "^7.0.3",
+    "satteri": "0.9.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.7",
+    "@types/node": "^24.19.5",
     "typescript": "~6.0.3",
     "wrangler": "^4.163.0"
   },

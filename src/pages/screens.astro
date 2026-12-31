@@ -25,7 +25,7 @@ import { CLIPS, SCREENS } from "../lib/screens";
           <figure aria-labelledby={`clip-title-${i}`}>
             <figcaption>
               <h3 id={`clip-title-${i}`}>{c.title}</h3>
-              <p>{c.caption}</p>
+              <p>{c.caption} <a class="gif" href={`/clips/${c.file}.gif`} download={`kassiber-${c.file}.gif`}>Download GIF ↓</a></p>
             </figcaption>
             <button type="button" class="shot-frame shot-frame--clip" data-clip={c.file} aria-label={`Play ${c.title} enlarged`}>
               <img
@@ -340,6 +340,9 @@ import { CLIPS, SCREENS } from "../lib/screens";
     color: var(--fg-dim);
     font-size: 16px;
   }
+
+  .gif { margin-left: 8px; font-size: 14px; color: var(--fg-muted); white-space: nowrap; }
+  .gif:hover { color: var(--accent-soft); }
 
   .screens-cta {
     display: flex;

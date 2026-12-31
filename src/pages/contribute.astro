@@ -1,0 +1,62 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { GITHUB_REPOSITORY_URL as repo } from "../lib/site";
+
+const guide = `${repo}/blob/main/CONTRIBUTING.md`;
+---
+
+<Layout title="Contribute to Kassiber" description="Test Kassiber with fictional data, report bugs privately or publicly, suggest improvements and learn how maintainers handle pull requests.">
+  <article class="contribute container">
+    <h1 class="display">Contribute to Kassiber</h1>
+    <p class="lead">Can you reproduce a bug? Did a guide leave you guessing? A few notes from someone who uses Kassiber can save hours of investigation.</p>
+
+    <section>
+      <h2>Try a release</h2>
+      <div>
+        <p>Open the <a href="/docs/demo/">offline demo</a> and pick a task you know well. For example, follow a transfer between two wallets. Can you tell where the money went and what you paid in fees?</p>
+        <p>Check <a href={`${repo}/issues`}>open issues</a> for something you can test. If a bug is gone, leave a comment with the version and operating system you tried.</p>
+      </div>
+    </section>
+    <section>
+      <h2>Report a bug</h2>
+      <div>
+        <p>List the steps, what you expected and what happened. Include your Kassiber version and operating system. Use fictional data and check screenshots for personal details. Never attach a real book, backup or wallet export.</p>
+        <p><strong>Security issue?</strong> <a href={`${repo}/blob/main/SECURITY.md`}>Report it privately</a>.</p>
+        <a class="action" href={`${repo}/issues/new?template=bug_report.yml`}>Open a bug report <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section>
+      <h2>Suggest a change</h2>
+      <div>
+        <p>What are you trying to do? Tell us how you do it today, where you get stuck and what would make the next attempt easier. A specific example helps others join the discussion.</p>
+        <a class="action" href={`${repo}/discussions/categories/ideas`}>Discuss an idea <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section>
+      <h2>Propose a fix</h2>
+      <div>
+        <p>Kassiber handles private financial records. Maintainers write every change that ships. We treat outside pull requests as proposals and never merge external code.</p>
+        <p>If we take yours forward, a maintainer implements it, credits you in the commit and closes your pull request with a link to the change.</p>
+        <a class="action" href={`${guide}#outside-contributions`}>Read the pull request guidelines <span aria-hidden="true">↗</span></a>
+        <a class="action" href={`${guide}#setup`}>Build from source <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .contribute { max-width: 984px; padding-top: clamp(44px, 7vw, 104px); }
+  h1 { font-size: clamp(40px, 6vw, 76px); text-wrap: balance; }
+  .lead { max-width: 54ch; margin: 24px 0 clamp(40px, 6vw, 72px); font-size: clamp(19px, 2vw, 24px); color: #d6d3cf; line-height: 1.45; letter-spacing: -.025em; }
+  section { display: grid; grid-template-columns: 1fr 1.8fr; gap: 24px; padding-block: 36px; border-top: 1px solid var(--border); }
+  h2 { font-weight: 500; font-size: clamp(21px, 2.5vw, 26px); line-height: 1.25; letter-spacing: -.03em; }
+  p { color: var(--fg-muted); line-height: 1.65; text-wrap: pretty; }
+  p + p { margin-top: 14px; }
+  p a, strong { color: var(--fg); font-weight: 500; }
+  p a, .action:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .action { display: inline-block; margin: 18px 24px 0 0; color: var(--accent-soft); font-size: 15px; }
+  @media (max-width: 740px) {
+    .contribute { padding-inline: 22px; }
+    section { grid-template-columns: 1fr; gap: 12px; padding-block: 28px; }
+  }
+</style>

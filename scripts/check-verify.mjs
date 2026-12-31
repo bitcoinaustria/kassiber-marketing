@@ -206,7 +206,7 @@ try {
     assert.match(await read("#vision"), /financial privacy is the default/);
     const invitation = await read(".standard");
     assert.match(invitation, /your choice.*keep the rest private/);
-    assert.match(invitation, /drafting an open standard/);
+    assert.match(invitation, /others’ work.*open standard/);
     assert.doesNotMatch(invitation, /voluntary|unaudited|fictional data/);
     assert.match(await page('document.querySelector(".standard .btn").href'), /^mailto:office@bitcoin-austria\.at\?subject=/);
     await page("document.querySelector('.footer-maker img').decode()");
@@ -267,7 +267,7 @@ try {
     const appFAQ = "document.getElementById('app-steps').closest('details')";
     assert.equal(await page(appFAQ + ".open"), false);
     await page(appFAQ + ".querySelector('summary').click()");
-    assert.match(await page("document.getElementById('app-steps').innerText"), /Verify report offline/);
+    assert.match(await page("document.getElementById('app-steps').innerText"), /Reports → Verify report.*File → Verify Report…/);
     await shot(mode + "app");
     await page(appFAQ + ".querySelector('summary').click()");
     assert.equal(await page(appFAQ + ".open"), false);
