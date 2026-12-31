@@ -298,6 +298,22 @@ try {
     await shown("start");
     assert.equal(await page("document.activeElement.id"), "choose");
     assert(await page("document.querySelector('.offline').getClientRects().length > 0"));
+    // Watch-only matches through a retired wallet on Signet.
+    const history = resolve("scripts/fixtures/wallet-history.pdf");
+    seen = await check(history);
+    assert.equal(seen.good, "true", seen.text);
+    assert.match(seen.title, /unapproved program/);
+    assert.match(seen.text, /Program not approved/);
+    assert.match(seen.text, /Test network/);
+    assert.match(seen.text, /0\.1 BTC · Output 1/);
+    assert.match(seen.text, /8244023dcb66bb8ee388db0571f459065fbc326366483c0a62a5af5d8a6a2aeb/);
+    assert.match(seen.text, /Verified[\s\S]*deposit shown above[\s\S]*Corroborated[\s\S]*matched the public keys/);
+    assert.match(seen.text, /Declared by the sender[\s\S]*Unknown[\s\S]*continuous/);
+    assert.doesNotMatch(seen.text, /In own wallets|signing time|signing threshold|keys signed|wallet signatures/i);
+    await shot(mode + "wallet-history");
+    const changed = readFileSync(history);
+    changed[2000] ^= 1;
+    assert.equal((await check(save("changed-history.pdf", changed))).good, "false");
     // One changed byte in the page, in the proof or in the code is enough.
     for (const place of [2000, at + 40_000]) {
       seen = await check(save("edited.pdf", edited(place)));

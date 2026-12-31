@@ -108,7 +108,9 @@ function proven(claims: Claims, source: "file" | "scanned" | "sample") {
   if (source === "scanned") list.push({ ok: true, title: "Matches the code you scanned", lines: [] });
   const { claim, signed_by } = claims;
   const sample = source === "sample";
-  result(true, sample ? "Sample report proof verified" : "Zero-knowledge proof verified", list,
+  const title = sample ? "Sample report proof verified" :
+    signed_by ? "Zero-knowledge proof verified" : "Proof verified for an unapproved program";
+  result(true, title, list,
     sample ? "Four fictional sales in euros. No personal file was checked." : basis(claims),
     `Version ${claims.version}` + (signed_by ? `\nKey ${signed_by}` : "") + "\n" + JSON.stringify({ claim, result: claims.result }, null, 2));
 }

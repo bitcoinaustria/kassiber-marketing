@@ -21,6 +21,9 @@ texts are right. So the page never calls a report genuine or unchanged.
   Build them from the commit of a release and copy both files.
 - `program.ts` loads the module and runs one command at a time in a worker.
 - `check.ts` is the page. `result.ts` turns a proof into words and sums.
+  The verifier separates wallet matches, sender statements and gaps.
+  It can also check older proofs with wallet signatures. A match cannot
+  establish ownership or continuous control of a wallet.
 - `stage.ts` draws the illustration behind the document. It has no access to
   the selected file or the result.
 - `scan.ts` reads a QR code from a selected image.
@@ -28,6 +31,12 @@ texts are right. So the page never calls a report genuine or unchanged.
   version 1 proof made with the signed alpha 8 program. Its four sales match
   the example on `/proof`. The `#sample-report` link checks only this bundled
   PDF and labels the result as a sample. It exercises compatibility with older reports.
+- `scripts/fixtures/wallet-history.pdf` is a synthetic Signet test from
+  Kassiber's `wallet_history_proof_reopens_with_a_retired_wallet`.
+  The unsigned v2 program must be identified as unapproved in both verifiers.
+  The fixture stays outside the deployed site. Regenerate it with
+  `KASSIBER_PROOF_SAMPLE` when the pinned program list changes. The checker
+  only accepts unsigned proofs for its own pinned list.
 
 ## Rules
 
