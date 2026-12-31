@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record the homepage's app clips (public/clips/) from the real desktop app.
+"""Record the homepage and guide clips (public/clips/) from the real desktop app.
 
     scripts/capture-clips.py <kassiber checkout> [clip ...]
 
@@ -8,7 +8,7 @@ preference file in a temp directory, KASSIBER_NO_EGRESS=1), but each clip is a
 scripted session: scripts/clips.json lists, per clip, a scene to start from and
 timed steps (pointer moves, clicks, typing, keys, scrolls, drags). The desktop
 replays them headless and streams the frames into ffmpeg (Rune's --video);
-then ffmpeg draws the window's traffic lights and a pointer that follows the
+then ffmpeg draws traffic lights on macOS and a pointer that follows the
 same path, and writes two H.264 sizes and two WebP posters per clip.
 
 Step targets are element keys (the centre of the element, or `at` [fx, fy]
@@ -123,7 +123,7 @@ class Part:
         prefs = pathlib.Path(self.env["KASSIBER_DESKTOP_PREFS_FILE"])
         saved = prefs.read_bytes() if prefs.exists() else None
         try:
-            run(cmd, cwd=self.env["WORK"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            run(cmd, cwd=self.env["WORK"], env=env, stdout=subprocess.DEVNULL)
         finally:
             if saved is not None:
                 prefs.write_bytes(saved)
@@ -281,9 +281,16 @@ class Clip:
         png = work / f"{self.name}-poster.png"
         run(["ffmpeg", "-loglevel", "error", "-y", "-ss", str(self.spec.get("poster", 0)), "-i", str(master),
              "-frames:v", "1", str(png)])
-        run(["cwebp", "-quiet", "-q", "80", str(png), "-o", str(OUT / f"{self.name}.webp")])
-        run(["cwebp", "-quiet", "-q", "80", "-resize", str(self.w), "0", str(png), "-o",
-             str(OUT / f"{self.name}-{self.w}.webp")])
+        if sys.platform != "darwin":
+            from PIL import Image
+            with Image.open(png) as poster:
+                poster.save(OUT / f"{self.name}.webp", quality=80)
+                poster.resize((self.w, self.h), Image.Resampling.LANCZOS).save(
+                    OUT / f"{self.name}-{self.w}.webp", quality=80)
+        else:
+            run(["cwebp", "-quiet", "-q", "80", str(png), "-o", str(OUT / f"{self.name}.webp")])
+            run(["cwebp", "-quiet", "-q", "80", "-resize", str(self.w), "0", str(png), "-o",
+                 str(OUT / f"{self.name}-{self.w}.webp")])
         sizes = " ".join(f"{(OUT / f).stat().st_size // 1024}K" for f in (f"{self.name}.mp4", f"{self.name}-{self.w}.mp4"))
         print(f"{OUT / self.name}.mp4  {offset:.1f}s  {sizes}")
 
@@ -300,10 +307,11 @@ def main():
         sys.exit(__doc__)
     repo = pathlib.Path(sys.argv[1]).expanduser().resolve()
     only = sys.argv[2:]
-    bin_, ui = repo / "target/release/kassiber", repo / "crates/kassiber-desktop/target/release/kassiber-desktop"
+    bin_ = repo / "target/release/kassiber"
+    ui = pathlib.Path(os.environ.get("KASSIBER_CAPTURE_UI", repo / "crates/kassiber-desktop/target/release/kassiber-desktop"))
     if not (bin_.exists() and ui.exists()):
         sys.exit(f"build {bin_} and {ui} first")
-    for tool in ("swiftc", "ffmpeg", "cwebp"):
+    for tool in (("swiftc", "ffmpeg", "cwebp") if sys.platform == "darwin" else ("ffmpeg",)):
         if not shutil.which(tool):
             sys.exit(f"needs {tool}")
     # KASSIBER_CLIPS_WORK=<dir> keeps the book and the drawn art between runs (for iterating on a script).
@@ -311,8 +319,13 @@ def main():
     work = pathlib.Path(keep) if keep else pathlib.Path(tempfile.mkdtemp())
     work.mkdir(parents=True, exist_ok=True)
     try:
-        env = dict(os.environ, KASSIBER_BIN=str(bin_), KASSIBER_NO_EGRESS="1", UI=str(ui), WORK=str(work),
+        home = work / "home"
+        home.mkdir(exist_ok=True)
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(home / "data"),
+                   XDG_CONFIG_HOME=str(home / "config"), XDG_CACHE_HOME=str(home / "cache"),
+                   KASSIBER_BIN=str(bin_), KASSIBER_NO_EGRESS="1", UI=str(ui), WORK=str(work),
                    KASSIBER_OFFLINE_PREFERENCE_FILE=str(work / "offline.json"),
+                   KASSIBER_WALLET_BACKEND_LOOKUP_FILE=str(work / "lookup.json"),
                    KASSIBER_AGENT_ACCESS_FILE=str(work / "agents.json"),
                    KASSIBER_UPDATE_PREFERENCE_FILE=str(work / "update.json"),
                    KASSIBER_UPDATE_CACHE_FILE=str(work / "update-cache.json"),
@@ -320,7 +333,7 @@ def main():
         fresh = not (work / "demo").exists()
         if fresh:
             (work / "demo").mkdir()
-            run([str(bin_), "projects", "demo", "--path", str(work / "demo")], env=env, stdout=subprocess.DEVNULL)
+            run([str(bin_), "projects", "demo", "--example", "business", "--path", str(work / "demo")], env=env, stdout=subprocess.DEVNULL)
         book = next(p for p in (work / "demo").iterdir() if p.is_dir())
         env["BOOK"] = str(book)
         if fresh:
@@ -330,7 +343,17 @@ def main():
         (work / "desktop-ui.json").write_text(json.dumps(
             {"schemaVersion": 1, "ui": {"bookChartPeriods": {book_key(str(book / "data")): "all"}}}))
         env["KASSIBER_DESKTOP_PREFS_TOOLING"] = "1"
-        if not (work / "cursor.png").exists():
+        if sys.platform != "darwin":
+            from PIL import Image, ImageDraw
+            # Outside macOS the title bar uses the entire leading edge for controls.
+            Image.new("RGBA", (2, 2)).save(work / "lights.png")
+            cursor = Image.new("RGBA", (120, 120))
+            points = [(24, 24), (24, 90), (40, 76), (51, 100), (62, 95), (51, 71), (74, 71)]
+            draw = ImageDraw.Draw(cursor)
+            draw.line(points + [points[0]], fill="white", width=10, joint="curve")
+            draw.polygon(points, fill="black")
+            cursor.resize((30 * SCALE, 30 * SCALE), Image.Resampling.LANCZOS).save(work / "cursor.png")
+        elif not (work / "cursor.png").exists():
             (work / "art.swift").write_text(SWIFT)
             run(["swiftc", "-O", "-o", str(work / "art"), str(work / "art.swift")])
             run([str(work / "art"), str(SCALE), str(work)])

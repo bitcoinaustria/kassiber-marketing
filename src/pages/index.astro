@@ -1,6 +1,5 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import CopyCommand from "../components/CopyCommand.astro";
 import DitherField from "../components/DitherField.astro";
 import DownloadButton from "../components/DownloadButton.astro";
 import FilmModal from "../components/FilmModal.astro";
@@ -10,19 +9,26 @@ import ProofNote from "../components/ProofNote.astro";
 import SofFlow from "../components/SofFlow.astro";
 import Wordmark from "../components/Wordmark.astro";
 import { GITHUB_REPOSITORY_URL, SKILL_REPOSITORY_URL } from "../lib/site";
-import { SCREENS, clip } from "../lib/screens";
 
-// Each homepage tab plays a clip of the real app (see CLIPS); its poster is the clip's first frame.
-const HERO_CLIP: Record<string, string> = { overview: "overview", add: "add", transactions: "swap", reports: "reports" };
-const HERO_SCREENS = SCREENS.filter((screen) => screen.hero).map((screen) => {
-  const { file, alt } = clip(HERO_CLIP[screen.file]);
-  return { ...screen, clip: file, alt };
-});
+const HERO_SCREENS = [
+  { clip: "overview", label: "Overview", guide: "demo" },
+  { clip: "add", label: "Wallets", guide: "wallets" },
+  { clip: "swap", label: "Swaps", guide: "transfers" },
+];
 const ASSISTANT_SCREENS = [
-  { file: "assistant", clip: "ask", hero: "Answers", icon: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" },
-  { file: "assistant-figures", clip: "figures", hero: "Figures", icon: "M3 3v18h18M8 17v-4M13 17V8M18 17v-6" },
-  { file: "assistant-consent", clip: "consent", hero: "Permission", icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4" },
-].map((screen) => ({ ...screen, alt: clip(screen.clip).alt }));
+  { clip: "ask", label: "Transfers" },
+  { clip: "figures", label: "Charts" },
+  { clip: "consent", label: "Permissions" },
+];
+
+// Use the same marks as the desktop assistant's provider picker.
+const PROVIDERS = [
+  { label: "On your computer", tools: [["Ollama", "ollama"], ["oMLX", "omlx"]] },
+  { label: "With a subscription", tools: [
+    ["Claude Code", "claude-ai-icon"], ["Codex", "openai_dark"],
+    ["Maple", "maple"], ["OpenCode", "opencode-light"],
+  ] },
+];
 
 const CONNECTORS = [
   { logo: "/harnesses/bitcoin.svg", name: "Bitcoin Core", how: "Your own node" },
@@ -35,21 +41,6 @@ const CONNECTORS = [
   { logo: "/integrations/sparrow.webp", name: "Sparrow", how: "Wallet export" },
   { logo: "/integrations/coldcard.svg", name: "Coldcard", how: "Descriptor" },
   { logo: "/integrations/bitpanda.svg", name: "Bitpanda", how: "Read-only API" },
-];
-
-const AGENTS = [
-  { logo: "/harnesses/ollama.svg", name: "Ollama", note: "Local models", invert: true },
-  { logo: null, mono: "oMLX", name: "oMLX", note: "Local on Apple Silicon" },
-  { logo: "/harnesses/claude-ai-icon.svg", name: "Claude Code", note: "CLI skill or local MCP" },
-  { logo: "/harnesses/openai_dark.svg", name: "Codex", note: "CLI skill or local MCP", invert: true },
-  { logo: "/harnesses/opencode-dark.svg", name: "OpenCode", note: "CLI skill or local MCP", invert: true },
-  { logo: null, mono: "MCP", name: "Any MCP client", note: "Local stdio kassiber mcp" },
-];
-
-const AUDIENCE = [
-  { name: "Individuals", note: "Trace a sale back to a purchase in a wallet you retired years ago." },
-  { name: "Companies", note: "Reconcile BTCPay receipts with your company’s wallet records at month end." },
-  { name: "Associations", note: "Leave the next treasurer a record of what moved, when and why." },
 ];
 
 const MANIFESTO = [
@@ -75,7 +66,7 @@ const MANIFESTO = [
         <FilmModal />
         <h1 class="hero-title display">Your Bitcoin workspace.</h1>
         <p class="hero-sub">
-          Track balances across Bitcoin, Lightning and Liquid. Trace your transfers, keep your books and choose what to share. All on your own machine.
+          Track Bitcoin, Lightning and Liquid in one place. Follow transfers across wallets and keep your books on your own computer.
         </p>
         <div class="hero-actions">
           <DownloadButton id="download-btn" />
@@ -91,7 +82,7 @@ const MANIFESTO = [
     </div>
 
     <div class="app-stage">
-      <AppScreens screens={HERO_SCREENS} label="App screens" idPrefix="hero" eager allLink />
+      <AppScreens screens={HERO_SCREENS} label="App screens" idPrefix="hero" eager />
     </div>
   </section>
 
@@ -229,97 +220,44 @@ const MANIFESTO = [
     </div>
   </section>
 
-  <!-- ── Agents (paper) ────────────────────────────────────────── -->
-  <section id="agents" class="sec-paper">
+  <div class="sec-paper">
     <div class="container">
-      <header class="sec-head sec-head--ink" data-reveal>
-        <h2 class="display">Delegate the busywork.<br /> Keep your books local.</h2>
-        <p>
-          Accounting, matching, and reports are deterministic and work without any AI.
-          For the busywork, the built-in assistant runs on a local model through Ollama
-          or oMLX, or on a remote provider you explicitly set up. It answers questions
-          from your book, proposes classifications, reads fields from receipts and
-          documents, and helps resolve missing evidence, including for source-of-funds
-          reports. Changes need your approval, and it asks before network access or
-          anything permanent.
-        </p>
-      </header>
-
-      <div class="agents-window" data-reveal>
-        <AppScreens screens={ASSISTANT_SCREENS} label="Assistant screens" idPrefix="assistant" overlap={false} />
-      </div>
-
-      <div class="agents-grant">
-        <div class="agents-grant-copy" data-reveal>
-          <p class="agents-lede">
-            External agents can read the book through the local{" "}
-            <code>kassiber mcp</code> server or{" "}
-            <a href={SKILL_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">the Kassiber skill</a>.
-            Agent access stays off until you switch it on. If you connect a cloud agent,
-            its prompts go to that provider.
-          </p>
+      <section id="audit" class="workflow" aria-labelledby="report-title">
+        <div class="workflow-copy" data-reveal>
+          <h2 class="display" id="report-title">See what you’re about to share.</h2>
+          <p>Check the year’s figures against your purchases. Choose whether to include balances, names and transaction IDs, then preview the PDF before you save it.</p>
+          <a href="/docs/reports/">Prepare a report <span aria-hidden="true">→</span></a>
         </div>
-      </div>
+        <AppScreens screens={[{ clip: "reports", label: "Report preview" }]} label="Report preview" idPrefix="report" />
+      </section>
 
-      <div class="agents-row">
-        {[0, 1, 2, 3, 4, 5, 6].map((x) => (
-          <span class="cross cross--ink" style={`--x:${x};--y:0`} aria-hidden="true"></span>
-        ))}
-        {[0, 1, 2, 3, 4, 5, 6].map((x) => (
-          <span class="cross cross--ink" style={`--x:${x};--y:1`} aria-hidden="true"></span>
-        ))}
-        {AGENTS.map((a, i) => (
-          <div class="agent" data-reveal style={`--reveal-delay:${i * 0.06}s`}>
-            <span class:list={["agent-logo", a.invert && "agent-logo--invert"]}>
-              {a.logo ? <img src={a.logo} alt="" loading="lazy" /> : <span class="agent-mono">{a.mono}</span>}
-            </span>
-            <span class="agent-name">{a.name}</span>
-            <span class="agent-note">{a.note}</span>
+      <section id="agents" class="workflow" aria-labelledby="assistant-title">
+        <div class="workflow-copy" data-reveal>
+          <h2 class="display" id="assistant-title">“Which transfers still need a match?”</h2>
+          <p>Ask the optional assistant to find gaps in your records or chart your cash flow. You choose when it can go online.</p>
+        </div>
+        <AppScreens screens={ASSISTANT_SCREENS} label="Assistant examples" idPrefix="assistant" />
+      </section>
+
+      <section class="providers" aria-labelledby="providers-title">
+        <div class="workflow-copy">
+          <h2 class="display" id="providers-title">Choose where it runs.</h2>
+          <p>Keep chats on your computer with a local model, connect a subscription or bring an API key.</p>
+          <a href="/docs/assistant/#choose-where-to-run-it">Explore provider options <span aria-hidden="true">→</span></a>
+        </div>
+        {PROVIDERS.map(({ label, tools }) => (
+          <div class="provider-group">
+            <h3>{label}</h3>
+            <ul>
+              {tools.map(([name, icon]) => (
+                <li><img src={`/harnesses/${icon}.svg`} alt="" width="24" height="24" loading="lazy" />{name}</li>
+              ))}
+            </ul>
           </div>
         ))}
-      </div>
+      </section>
     </div>
-  </section>
-
-
-  <!-- ── Books you can audit ───────────────────────────────────── -->
-  <section id="audit" class="sec-tax">
-    <div class="container tax-inner">
-      <div class="tax-copy" data-reveal>
-        <h2 class="display">Look back at<br /> any sale.</h2>
-        <p>
-          Open a gain to see which purchases make up its cost basis and which
-          exchange rates applied. Notes, attachments and review history help
-          you and your accountant check the figures.
-        </p>
-        <a class="btn btn-ghost" href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/tax-countries.md`} target="_blank" rel="noopener noreferrer">
-          Country rules
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
-        </a>
-      </div>
-
-      <div class="audit-side" data-reveal style="--reveal-delay:.1s">
-        <div class="audit-receipt surface">
-            <div class="receipt">
-              <div class="receipt-row"><span>Proceeds</span><span>€ 26.725,34</span></div>
-              <div class="receipt-row"><span>Cost basis · FIFO</span><span>− € 3.886,03</span></div>
-              <div class="receipt-rule"></div>
-              <div class="receipt-row receipt-total"><span>Gain</span><span>+ € 22.839,31</span></div>
-              <div class="receipt-lots">
-                <div><span>Lot 1</span><span>0.20000000 ₿</span><span>@ € 8.120,00</span></div>
-                <div><span>Lot 2</span><span>0.14000000 ₿</span><span>@ € 16.157,36</span></div>
-              </div>
-              <div class="receipt-foot">Recomputed in the export · matches</div>
-            </div>
-        </div>
-        <ul class="audit-who">
-          {AUDIENCE.map((a) => (
-            <li><span class="audit-who-name">{a.name}</span><span class="audit-who-note">{a.note}</span></li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  </section>
+  </div>
 
   <!-- ── FAQ ───────────────────────────────────────────────────── -->
   <!-- Native <details>: no JS, animated via ::details-content. A shared name
@@ -372,12 +310,24 @@ const MANIFESTO = [
         </details>
 
         <details class="faq-item" name="faq">
+          <summary>Can I use Kassiber without AI?</summary>
+          <p>
+            Yes. Matching transfers, calculating gains and preparing reports all work with the assistant off.
+            You can also connect an external agent through <code>kassiber mcp</code> or
+            {" "}<a href={SKILL_REPOSITORY_URL}>the Kassiber skill</a>. If you use a cloud agent,
+            the data it reads can go to that provider.
+          </p>
+        </details>
+
+        <details class="faq-item" name="faq">
           <summary>Does Kassiber report anything to a tax office?</summary>
           <p>
             No. Kassiber files nothing and sends nothing to any authority. Every
             calculation runs on your machine and stays in your local database.
             Reports only leave your disk if you export and share them. What you
-            file, and how, stays in your hands.
+            file, and how, stays in your hands. See the{" "}
+            <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/tax-countries.md`}>country guide</a>
+            for the rules each report covers.
           </p>
         </details>
 
@@ -444,9 +394,9 @@ const MANIFESTO = [
           <summary>How do I know the download is genuine?</summary>
           <p>
             Current releases ship a SHA-256 manifest signed with the project's
-            SSH release key, and <code>kassiber verify-download</code> checks a
-            file against it. The source is public if you prefer to build it
-            yourself.
+            SSH release key. Follow the{" "}
+            <a href={`${GITHUB_REPOSITORY_URL}/blob/main/docs/reference/release-signing.md#user-verification`}>verification guide</a>
+            {" "}to check your installer against it.
           </p>
         </details>
 
@@ -474,13 +424,9 @@ const MANIFESTO = [
       </p>
       <div class="cta-actions">
         <DownloadButton id="cta-download-btn" />
-        <a class="btn btn-ghost btn-lg" href="/download">All platforms</a>
+        <a class="btn btn-ghost btn-lg" href="/screens">See the app</a>
       </div>
-      <div class="cta-brew">
-        <CopyCommand label="Desktop app and CLI" command="brew install --cask bitcoinaustria/kassiber/kassiber" />
-        <CopyCommand label="CLI only" command="brew install bitcoinaustria/kassiber/kassiber-cli" />
-      </div>
-      <p class="cta-alpha">Alpha software, expect bugs and incomplete features.</p>
+      <p class="cta-alpha">Kassiber is in alpha. Try it with the offline demo first.</p>
     </div>
   </section>
 </Layout>
@@ -554,10 +500,6 @@ const MANIFESTO = [
     line-height: 1.6;
   }
 
-  .sec-head--ink p {
-    color: #5c5a55;
-  }
-
   /* Nativ-style registration crosses on grid corners. */
   .cross {
     position: absolute;
@@ -591,11 +533,6 @@ const MANIFESTO = [
     width: 15px;
   }
 
-  .cross--ink::before,
-  .cross--ink::after {
-    background: rgb(0 0 0 / 0.22);
-  }
-
   /* ── Hero ─────────────────────────────────────────────────────── */
   .hero {
     position: relative;
@@ -606,7 +543,7 @@ const MANIFESTO = [
 
   .hero-intro {
     position: relative;
-    padding-top: clamp(88px, 11svh, 116px);
+    padding-top: clamp(104px, 13svh, 142px);
     --rim-offset: 52px;
   }
 
@@ -682,7 +619,7 @@ const MANIFESTO = [
     --open: 0;
     position: relative;
     margin-top: clamp(32px, 5svh, 64px);
-    padding: 0 24px 28px;
+    padding: 0 24px 44px;
     perspective: 1800px;
   }
 
@@ -691,7 +628,7 @@ const MANIFESTO = [
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: 54px;
+    height: 40px;
     background: linear-gradient(transparent, #000);
     pointer-events: none;
   }
@@ -844,61 +781,6 @@ const MANIFESTO = [
 
   .vis-plate {
     background: var(--bg);
-  }
-
-  .receipt {
-    width: min(290px, 86%);
-    padding: 16px 16px 12px;
-    border-radius: var(--radius);
-    background: var(--bg-card);
-    border: 1px solid rgb(255 255 255 / 0.07);
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8);
-  }
-
-  .receipt-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 0;
-    color: var(--fg-muted);
-  }
-
-  .receipt-rule {
-    height: 1px;
-    margin: 6px 0;
-    background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.25) 0 4px, transparent 4px 8px);
-  }
-
-  .receipt-total {
-    color: var(--fg);
-    font-weight: 500;
-  }
-
-  .receipt-total span:last-child {
-    color: #6ee7b7;
-  }
-
-  .receipt-lots {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid rgb(255 255 255 / 0.06);
-    display: grid;
-    gap: 5px;
-    color: var(--fg-faint);
-    font-size: 10.5px;
-  }
-
-  .receipt-lots div {
-    display: grid;
-    grid-template-columns: 40px 1fr auto;
-    gap: 8px;
-  }
-
-  .receipt-foot {
-    margin-top: 12px;
-    color: var(--accent);
-    font-size: 10.5px;
   }
 
   /* 4. network monitor */
@@ -1075,100 +957,91 @@ const MANIFESTO = [
     color: rgb(255 255 255 / 0.75);
   }
 
-  /* ── Agents on paper ──────────────────────────────────────────── */
+  /* The two demos share a light spread, with a guide beside each recording. */
   .sec-paper {
     background: var(--paper);
     color: var(--ink);
-    padding: clamp(100px, 12vw, 160px) 0 clamp(90px, 10vw, 140px);
-    margin-top: clamp(80px, 10vw, 120px);
+    padding-block: clamp(72px, 9vw, 128px);
   }
 
-  .sec-paper::selection,
-  .sec-paper ::selection {
-    background: var(--ink);
-    color: var(--paper);
-  }
-
-  .agents-window {
-    max-width: 1060px;
-    margin: 0 auto;
-  }
-
-  .agents-lede {
-    max-width: 640px;
-    margin: 56px auto 0;
-    text-align: center;
-    color: #45433f;
-    font-size: 16px;
-    line-height: 1.65;
-  }
-
-  .agents-lede code {
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    padding: 2px 6px;
-    border-radius: 5px;
-    background: rgb(0 0 0 / 0.06);
-  }
-
-  .agents-lede a {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  .agents-row {
-    position: relative;
+  .workflow {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    margin-top: 56px;
-    --cw: calc(100% / 6);
-    --ch: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.85fr);
+    gap: clamp(36px, 6vw, 96px);
+    align-items: center;
+    scroll-margin-top: 40px;
   }
 
-  .agent {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 28px 22px;
+  .workflow + .workflow {
+    grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+    margin-top: clamp(60px, 7vw, 104px);
   }
 
-  .agent-logo {
-    display: grid;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-    margin-bottom: 10px;
-    border-radius: 9px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 6px 14px -8px rgb(0 0 0 / 0.3);
+  .workflow + .workflow .workflow-copy { grid-area: 1 / 2; }
+  .workflow-copy { padding-bottom: 48px; }
+  .workflow-copy h2 {
+    font-size: clamp(34px, 3.65vw, 52px);
+    line-height: 1.08;
+    text-wrap: balance;
   }
-
-  .agent-logo img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
+  .workflow-copy p {
+    margin-top: 20px;
+    color: #55524c;
+    line-height: 1.6;
+    font-size: clamp(16px, 1.3vw, 18px);
+    text-wrap: pretty;
   }
-
-  .agent-logo--invert {
-    background: #111;
-  }
-
-  .agent-mono {
-    font-family: var(--font-mono);
-    font-size: 9.5px;
+  .workflow-copy a {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 20px;
+    font-size: 15px;
     font-weight: 500;
-    letter-spacing: -0.02em;
   }
-
-  .agent-name {
-    font-size: 14px;
-    font-weight: 600;
+  .workflow-copy a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .workflow-copy a span { color: #a64c04; }
+  .providers {
+    display: grid;
+    grid-template-columns: 2fr 1fr 2fr;
+    gap: clamp(32px, 5vw, 80px);
+    align-items: center;
+    border-top: 1px solid #0c0c0c29;
+    margin-top: clamp(48px, 6vw, 88px);
+    padding-top: clamp(40px, 5vw, 68px);
   }
-
-  .agent-note {
-    font-size: 12.5px;
-    color: #6d6a64;
-    line-height: 1.45;
+  .providers .workflow-copy { padding: 0; }
+  .providers .workflow-copy h2 { font-size: clamp(28px, 2.6vw, 36px); }
+  .providers .workflow-copy p { margin-top: 12px; font-size: 16px; }
+  .provider-group h3 { font-weight: 400; font-size: 14px; color: #625e58; margin-bottom: 20px; }
+  .provider-group ul { display: grid; list-style: none; gap: 24px 16px; }
+  .provider-group:last-child ul { grid-template-columns: 1fr 1fr; }
+  .provider-group li { display: flex; align-items: center; gap: 10px; font-size: clamp(15px, 1.3vw, 18px); font-weight: 500; white-space: nowrap; }
+  .provider-group img { object-fit: contain; filter: grayscale(1); }
+  .provider-group img[src$="claude-ai-icon.svg"],
+  .provider-group img[src$="openai_dark.svg"] { filter: brightness(0); }
+  .provider-group img[src$="ollama.svg"] { mix-blend-mode: multiply; transform: scale(1.25); }
+  .provider-group img[src$="omlx.svg"] { transform: scale(1.45); }
+  @media (max-width: 900px) {
+    .workflow, .workflow + .workflow {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+      max-width: 700px;
+      margin-inline: auto;
+    }
+    .workflow + .workflow .workflow-copy { grid-area: auto; }
+    .workflow-copy { padding-bottom: 0; max-width: 55ch; }
+    .workflow-copy p, .workflow-copy a { margin-top: 14px; }
+    .workflow-copy h2 { font-size: clamp(32px, 6vw, 44px); }
+    .providers { max-width: 700px; margin-inline: auto; grid-template-columns: 1fr 2fr; }
+    .providers .workflow-copy { grid-column: 1 / -1; }
+  }
+  @media (max-width: 580px) {
+    .providers { grid-template-columns: 1fr; gap: 28px; }
+    .provider-group ul { grid-template-columns: 1fr 1fr; gap: 16px 8px; }
+    .provider-group h3 { margin-bottom: 12px; }
+    .provider-group li { gap: 7px; font-size: 14px; }
+    .provider-group img { width: 21px; height: 21px; }
   }
 
   /* ── Manifesto ────────────────────────────────────────────────── */
@@ -1215,142 +1088,6 @@ const MANIFESTO = [
 
   .manifesto-copy p:first-child { color: var(--fg); }
 
-  /* ── Tax ──────────────────────────────────────────────────────── */
-  .sec-tax {
-    padding: clamp(60px, 8vw, 110px) 0 clamp(100px, 12vw, 160px);
-  }
-
-  .tax-inner {
-    display: grid;
-    grid-template-columns: 0.85fr 1.15fr;
-    gap: 64px;
-    align-items: center;
-  }
-
-  .tax-copy h2 {
-    font-size: clamp(34px, 4.2vw, 52px);
-  }
-
-  .tax-copy p {
-    margin: 20px 0 28px;
-    max-width: 42ch;
-    color: var(--fg-dim);
-    font-size: 15px;
-    line-height: 1.65;
-  }
-
-  .tax-list {
-    padding: 4px 22px;
-  }
-
-  .tax-row {
-    display: grid;
-    grid-template-columns: 52px 1fr auto;
-    gap: 18px;
-    align-items: center;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .tax-row:last-child {
-    border-bottom: 0;
-  }
-
-  .tax-code {
-    display: grid;
-    place-items: center;
-    height: 30px;
-    border-radius: 7px;
-    border: 1px solid var(--border-strong);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--fg-muted);
-  }
-
-  .tax-name {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: 15px;
-    font-weight: 500;
-  }
-
-  .tax-detail {
-    color: var(--fg-dim);
-    font-size: 13px;
-    font-weight: 400;
-  }
-
-  .tax-tag {
-    font-family: var(--font-mono);
-    font-size: 10.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--fg-faint);
-  }
-
-  .tax-tag--full {
-    color: var(--accent);
-  }
-
-  .tax-row--more .tax-code {
-    border-style: dashed;
-  }
-
-
-  /* audit section */
-  .audit-side {
-    display: grid;
-    gap: 22px;
-  }
-
-  .audit-receipt {
-    padding: 4px;
-  }
-
-  .audit-receipt .receipt {
-    width: 100%;
-    border: 0;
-    box-shadow: none;
-    background: transparent;
-    font-size: 12.5px;
-  }
-
-  .audit-who {
-    list-style: none;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-  }
-
-  .audit-who li {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border-strong);
-  }
-
-  .audit-who-name {
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  .audit-who-note {
-    font-size: 13px;
-    color: var(--fg-dim);
-    line-height: 1.5;
-  }
-
-
-  @media (max-width: 720px) {
-    .audit-who {
-      grid-template-columns: 1fr;
-    }
-  }
-
-
   /* ── Source of funds ─────────────────────────────────────────── */
   .sec-sof {
     scroll-margin-top: -80px;
@@ -1371,24 +1108,6 @@ const MANIFESTO = [
     font-size: clamp(14px, 1.15vw, 18px);
     color: #e2ded9;
     text-shadow: 0 1px 5px #000;
-  }
-
-  /* ── Agents: grant card, a port of Settings › Assistant › External agents */
-  .agents-grant {
-    max-width: 680px;
-    margin: 64px auto 0;
-    text-align: center;
-  }
-
-  .agents-grant-copy h3 {
-    font-size: clamp(22px, 2.2vw, 28px);
-    font-weight: 400;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
-  }
-
-  .agents-grant .agents-lede {
-    margin: 14px auto 0;
   }
 
   /* ── FAQ ──────────────────────────────────────────────────────── */
@@ -1518,14 +1237,6 @@ const MANIFESTO = [
     margin-top: 34px;
   }
 
-  .cta-brew {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    width: min(860px, 100%);
-    margin-top: 48px;
-    text-align: left;
-  }
 
   .cta-alpha {
     margin-top: 26px;
@@ -1539,23 +1250,11 @@ const MANIFESTO = [
     .bento .cross {
       display: none;
     }
-
-    .agents-row {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .agents-row .cross {
-      display: none;
-    }
   }
 
   @media (max-width: 960px) {
-    .manifesto-inner,
-    .tax-inner {
-      grid-template-columns: 1fr;
-    }
-
     .manifesto-inner {
+      grid-template-columns: 1fr;
       gap: 32px;
     }
 
@@ -1579,7 +1278,7 @@ const MANIFESTO = [
     .hero-actions :global(.btn) { font-size: 14px; padding: 13px 12px; gap: 6px; }
     .hero-trust { font-size: 12px; }
     .hero-trust span { padding: 0 3px; }
-    .hero-intro { --rim-offset: 44px; }
+    .hero-intro { --rim-offset: 44px; padding-top: 88px; }
 
     .app-stage {
       margin-top: 48px;
@@ -1594,17 +1293,6 @@ const MANIFESTO = [
       padding: 18px 0 30px;
     }
 
-    .agents-row {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    .agent {
-      padding: 20px 8px;
-    }
-
-    .cta-brew {
-      grid-template-columns: 1fr;
-    }
 
     .sec-head {
       margin-bottom: 48px;

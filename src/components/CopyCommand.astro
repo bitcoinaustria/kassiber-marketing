@@ -41,12 +41,9 @@ const { command, label } = Astro.props;
   }
 
   .copy-cmd-label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--fg-dim);
-    margin-bottom: 7px;
+    font: 500 14px/1.5 var(--font-sans);
+    color: var(--fg-muted);
+    margin-bottom: 8px;
   }
 
   .copy-cmd-row {
@@ -80,17 +77,10 @@ const { command, label } = Astro.props;
   .copy-cmd-row code {
     flex: 1;
     min-width: 0;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    line-height: 1.45;
+    font: 400 15px/1.5 var(--font-sans);
     color: var(--fg);
-    white-space: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .copy-cmd-row code::-webkit-scrollbar {
-    display: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .copy-cmd-mark {
@@ -135,12 +125,6 @@ const { command, label } = Astro.props;
       align-items: flex-start;
       gap: 12px;
       padding: 13px 12px 13px 14px;
-    }
-
-    .copy-cmd-row code {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      font-size: 12.5px;
     }
 
     .copy-cmd-mark {

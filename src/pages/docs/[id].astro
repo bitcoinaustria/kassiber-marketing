@@ -1,0 +1,137 @@
+---
+import { getCollection, render } from "astro:content";
+import type { InferGetStaticPropsType } from "astro";
+import GuideClip from "../../components/GuideClip.astro";
+import DocsSearch from "../../components/DocsSearch.astro";
+import Layout from "../../layouts/Layout.astro";
+import { groupGuides, guideUrl } from "../../lib/docs";
+
+export async function getStaticPaths() {
+  const groups = groupGuides(await getCollection("docs"));
+  const guides = groups.flatMap(group => group.guides);
+  return guides.map((guide, index) => ({
+    params: { id: guide.id },
+    props: { groups, guides, guide, index },
+  }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { groups, guides, guide, index } = Astro.props;
+const { title, description, section } = guide.data;
+const { Content, headings } = await render(guide);
+const outline = headings.filter(h => h.depth === 2);
+const prev = guides[index - 1];
+const next = guides[index + 1];
+---
+<Layout title={`${title} · Kassiber Docs`} description={description} pageClass="page-docs">
+  <div class="reader">
+    <aside class="guides">
+      <div class="tools">
+        <DocsSearch guides={guides} compact />
+        <button id="browse" aria-controls="guides" aria-expanded="false" hidden>Guides <span aria-hidden="true">⌄</span></button>
+      </div>
+      <nav aria-label="All guides" id="guides">
+        {groups.map(group => (
+          <div>
+            <strong>{group.section}</strong>
+            {group.guides.map(item => (
+              <a href={guideUrl(item)} aria-current={item.id === guide.id ? "page" : undefined}>{item.data.title}</a>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </aside>
+    <article>
+      <nav class="crumb" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span>{section}</nav>
+      <h1 class="display">{title}</h1>
+      <p class="lead">{description}</p>
+      {guide.data.clip && <GuideClip name={guide.data.clip} />}
+      <div class="prose"><Content /></div>
+      <nav aria-label="Adjacent guides" class="adjacent">
+        {prev && <a rel="prev" href={guideUrl(prev)}><span>← Previous</span>{prev.data.title}</a>}
+        {next && <a rel="next" href={guideUrl(next)}><span>Next →</span>{next.data.title}</a>}
+      </nav>
+    </article>
+    <nav class="outline" aria-label="On this page">
+      <strong>On this page</strong>
+      {outline.map(h => <a href={`#${h.slug}`}>{h.text}</a>)}
+    </nav>
+  </div>
+</Layout>
+<script>
+  const browse = document.querySelector<HTMLButtonElement>("#browse")!;
+  browse.hidden = false;
+  browse.addEventListener("click", () => {
+    browse.setAttribute("aria-expanded", String(browse.getAttribute("aria-expanded") !== "true"));
+  });
+</script>
+<style>
+  .reader {
+    width: min(94%, 1260px);
+    margin: 48px auto 0;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 180px;
+    align-items: start;
+    gap: clamp(32px, 5vw, 78px);
+  }
+  .guides, .outline {
+    position: sticky;
+    top: 96px;
+    max-height: calc(100dvh - 118px);
+    overflow: auto;
+    scrollbar-width: thin;
+    font-size: 14px;
+    padding: 4px;
+    margin: -4px;
+  }
+  .tools { display: flex; gap: 8px; }
+  #browse { display: none; align-items: center; gap: 8px; font-size: 14px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; }
+  #browse[aria-expanded="true"] span { transform: rotate(180deg); }
+  #guides > div { margin-top: 24px; }
+  #guides strong, .outline strong { display: block; font-weight: 600; margin-bottom: 6px; }
+  #guides strong { padding-left: 10px; }
+  #guides a, .outline a { display: block; padding: 7px 10px; color: var(--fg-muted); border-radius: 7px; }
+  #guides a:hover { background: #ffffff0d; color: #fff; }
+  #guides a[aria-current] { color: var(--accent-soft); background: #f7931a18; }
+  .outline a { border-left: 1px solid var(--border-strong); border-radius: 0; padding-left: 14px; }
+  .outline a:hover { color: var(--accent-soft); border-color: currentColor; }
+  .crumb { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--fg-muted); }
+  .crumb a { color: var(--accent-soft); }
+  .crumb a:hover { text-decoration: underline; }
+  .crumb span { color: #666; }
+  h1 { margin-top: 26px; font-size: clamp(40px, 4vw, 56px); text-wrap: balance; }
+  .lead { font-size: clamp(18px, 1.65vw, 21px); letter-spacing: -.02em; color: #bebcb9; margin: 16px 0 32px; text-wrap: pretty; }
+  .prose { font-size: 17px; line-height: 1.72; color: #cecece; overflow-wrap: anywhere; }
+  .prose :global(h2) { color: var(--fg); font-size: clamp(25px, 2.2vw, 30px); line-height: 1.2; letter-spacing: -.035em; font-weight: 500; margin: 42px 0 16px; scroll-margin-top: 22px; }
+  .prose :global(:first-child) { margin-top: 0; }
+  .prose :global(p), .prose :global(ul), .prose :global(ol), .prose :global(pre) { margin-bottom: 18px; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.4em; }
+  .prose :global(li) { padding-left: 6px; margin-bottom: 10px; }
+  .prose :global(li::marker) { color: var(--accent-soft); }
+  .prose :global(a) { color: var(--accent-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #ffb86666; }
+  .prose :global(a:hover) { text-decoration-color: currentColor; }
+  .prose :global(strong) { color: var(--fg); font-weight: 600; }
+  .prose :global(img) { border-radius: 10px; border: 1px solid var(--border-strong); width: 100%; height: auto; margin: 25px 0; cursor: zoom-in; }
+  .prose :global(blockquote) { border-left: 2px solid var(--accent); padding: 3px 0 3px 18px; margin: 26px 0; }
+  .prose :global(blockquote p:last-child) { margin-bottom: 0; }
+  .prose :global(pre) { overflow-x: auto; padding: 18px; border-radius: 10px; }
+  .prose :global(code) { font: .85em/1.7 var(--font-mono); }
+  .prose :global(:not(pre) > code) { background: #ffffff10; padding: 2px 4px; border-radius: 4px; }
+  .adjacent { border-top: 1px solid var(--border-strong); margin-top: 48px; padding-top: 24px; display: flex; gap: 14px; justify-content: space-between; }
+  .adjacent a { font-size: 16px; color: var(--fg); }
+  .adjacent a:hover { color: var(--accent-soft); }
+  .adjacent a[rel="next"] { text-align: right; margin-left: auto; }
+  .adjacent span { display: block; font-size: 14px; color: var(--fg-muted); margin-bottom: 4px; }
+  @media (max-width: 1090px) {
+    .reader { grid-template-columns: 215px minmax(0, 1fr); max-width: 960px; }
+    .outline { display: none; }
+  }
+  @media (max-width: 800px) {
+    .reader { width: 90%; max-width: 670px; margin-top: 16px; grid-template-columns: minmax(0, 1fr); }
+    .guides { position: static; max-height: none; }
+    #browse:not([hidden]) { display: flex; }
+    .tools:has(#browse:not([hidden])[aria-expanded="false"]) + nav { display: none; }
+    .prose, .adjacent a { font-size: 16px; }
+    h1 { margin-top: 18px; }
+  }
+</style>

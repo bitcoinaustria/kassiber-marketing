@@ -1,0 +1,112 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { changelog, renderNotes } from "../lib/changelog";
+import { RELEASES_URL } from "../lib/releases";
+
+const releases = await changelog();
+const dates = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+---
+
+<Layout title="Changelog · Kassiber" description="Browse published Kassiber releases and follow the project from its Python and Tauri beginnings to the native Rust app.">
+  <article class="changelog container">
+    <header>
+      <h1 class="display">Changelog</h1>
+      <nav aria-label="Changelog shortcuts">
+        {releases.length > 1 && <a href="#older">Older releases <span aria-hidden="true">↓</span></a>}
+        <a href="#before-1">Before 1.0 <span aria-hidden="true">↓</span></a>
+      </nav>
+    </header>
+
+    {releases.map(({ tag, date, body }, i) => (
+      <details id={tag} open={i === 0}>
+        <summary id={i === 1 ? "older" : undefined}>
+          <time datetime={date}>{dates.format(new Date(date))}</time>
+          <span class="version">{tag.slice(1)}{i === 0 && <small>Latest</small>}</span>
+          <span class="toggle" aria-hidden="true"></span>
+        </summary>
+        <div class="notes">
+          <div set:html={renderNotes(body)} />
+          <a href={`${RELEASES_URL}/tag/${tag}`}>Release on GitHub ↗</a>
+        </div>
+      </details>
+    ))}
+    {!releases.length && <a href={RELEASES_URL}>View published releases on GitHub ↗</a>}
+
+    <section id="before-1" aria-labelledby="history">
+      <h2 class="display" id="history">Before 1.0</h2>
+      <dl>
+        <dt>April 2026</dt>
+        <dd><strong>The first books</strong> Kassiber started as a Python command-line tool. You could import wallet history, track what you paid for bitcoin and generate reports on your own computer.</dd>
+        <dt>Spring &amp; summer</dt>
+        <dd><strong>A desktop app</strong> A Tauri interface brought the Python tools to the desktop. Encrypted books, exchange imports and an optional assistant followed.</dd>
+        <dt>Autumn 2026</dt>
+        <dd><strong>The Rust rewrite</strong> We rewrote the accounting engine in Rust and replaced Tauri with a native desktop app. The desktop, CLI and MCP server now share the same calculations.</dd>
+      </dl>
+    </section>
+  </article>
+</Layout>
+
+<script>
+  function openRelease(initial = false) {
+    // Support both the original tag links and the former Markdown heading IDs.
+    const hash = location.hash.slice(1);
+    if (!hash) return;
+    const rows = Array.from(document.querySelectorAll<HTMLDetailsElement>(".changelog details"));
+    const target = rows.find(row => row.id === hash || row.id.slice(1).replaceAll(".", "") === hash);
+    if (target) {
+      if (initial && target !== rows[0]) rows[0].open = false;
+      target.open = true;
+      target.scrollIntoView({ behavior: "instant" });
+    }
+  }
+  openRelease(true);
+  window.addEventListener("hashchange", () => openRelease());
+</script>
+
+<style>
+  .changelog { max-width: 944px; padding-top: clamp(44px, 6vw, 92px); --date: clamp(146px, 19vw, 210px); }
+  header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: clamp(32px, 4vw, 56px); }
+  nav { display: flex; flex-wrap: wrap; gap: 10px 24px; }
+  h1 { font-size: clamp(42px, 6vw, 76px); }
+  h2 { font-size: clamp(32px, 4vw, 46px); margin-bottom: 36px; }
+  a { font-size: 15px; color: var(--accent-soft); }
+  header a { color: var(--fg-muted); }
+  header span { margin-left: 6px; color: var(--accent-soft); }
+  a:hover, .notes :global(a:hover) { text-decoration: underline; text-underline-offset: 4px; }
+  details { border-top: 1px solid var(--border-strong); }
+  details, #older { scroll-margin-top: 14px; }
+  details:last-of-type { border-bottom: 1px solid var(--border-strong); }
+  summary { display: grid; grid-template-columns: var(--date) 1fr auto; align-items: center; padding: 21px 0; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  time, dt { color: var(--fg-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .version { display: flex; align-items: center; gap: 14px; font: 17px var(--font-mono); letter-spacing: -.04em; }
+  small { font: 500 13px var(--font-sans); letter-spacing: 0; color: var(--accent-soft); }
+  .toggle { display: grid; place-items: center; width: 24px; height: 24px; color: var(--fg-muted); }
+  .toggle::before, .toggle::after { content: ""; grid-area: 1 / 1; width: 14px; height: 1.5px; background: currentColor; }
+  .toggle::after { transform: rotate(90deg); }
+  details[open] .toggle::after { display: none; }
+  summary:hover, details[open] summary, summary:hover .toggle { color: var(--accent-soft); }
+  .notes, dd { color: #c3c0bd; line-height: 1.65; overflow-wrap: anywhere; }
+  .notes { max-width: 74ch; margin: 0 auto 36px; }
+  .notes :global(h3) { color: var(--fg); font-size: 20px; font-weight: 500; margin: 24px 0 12px; }
+  .notes :global(ul) { padding-left: 1.2em; }
+  .notes :global(li), .notes :global(p) { margin-top: 10px; }
+  .notes :global(li::marker) { color: var(--accent); }
+  .notes :global(a) { color: var(--accent-soft); }
+  .notes :global(code) { font: .85em var(--font-mono); }
+  .notes > a { display: inline-block; margin-top: 22px; }
+  section { margin-top: clamp(62px, 8vw, 108px); scroll-margin-top: 24px; }
+  dl { display: grid; grid-template-columns: var(--date) 1fr; row-gap: 30px; }
+  dt { padding-top: 4px; }
+  dd { margin: 0; text-wrap: pretty; }
+  strong { display: block; font-size: 18px; font-weight: 500; margin-bottom: 4px; color: var(--fg); }
+  @media (max-width: 620px) {
+    .changelog { padding-inline: 22px; }
+    summary { grid-template-columns: 1fr auto; row-gap: 4px; padding-block: 16px; }
+    .toggle { grid-area: 1 / 2 / 3; }
+    .version { font-size: 16px; }
+    dl { display: block; }
+    dt { margin: 22px 0 4px; }
+    .notes, dd { font-size: 15px; }
+  }
+</style>
