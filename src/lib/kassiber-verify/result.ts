@@ -55,7 +55,7 @@ function walletFacts(claim: Claims["claim"], result: Claims["result"]): Fact[] {
     transactions_and_deposit: "The transactions include the deposit shown above.",
     endpoint_signatures: "The required keys signed for every starting output used and every deposit input.",
     wallet_signatures: "At least one wallet supplied the required message signatures.",
-    unsigned_match: "A spent output matched wallet keys without a signature.",
+    unsigned_match: "A spent output matched the public keys of a wallet.",
     partial_multisig: "Some keys signed for a multisig wallet. Its signing threshold was not met.",
     source_explanation: "How the sender acquired the bitcoin.",
     stated_links: `Links the sender supplied: ${result.stated}`,
