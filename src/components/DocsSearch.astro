@@ -1,0 +1,127 @@
+---
+import { guideUrl, type Guide } from "../lib/docs";
+interface Props {
+  guides: Guide[];
+  compact?: boolean;
+}
+const { guides, compact } = Astro.props;
+---
+<button type="button" class:list={["search", { compact }]} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" hidden>
+  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="10.5" cy="10.5" r="7.5" /><path d="m16 16 5 5" />
+  </svg>
+  Search docs
+  <kbd>Ctrl K</kbd>
+</button>
+<dialog aria-label="Search documentation">
+  <div class="field">
+    <input autofocus type="search" aria-label="Search docs" placeholder="Search docs…" autocomplete="off" spellcheck="false" />
+    <button type="button" aria-label="Close search">×</button>
+  </div>
+  <div class="results">
+    {guides.map(guide => (
+      <a href={guideUrl(guide)} data-body={guide.body?.replace(/!?\[([^\]]*)\]\([^)]+\)/g, "$1").toLowerCase()}>
+        <strong>{guide.data.title}</strong>
+        <span>{guide.data.description}</span>
+      </a>
+    ))}
+    <p role="status"></p>
+  </div>
+</dialog>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>(".page-docs .search")!;
+  const dialog = trigger.nextElementSibling as HTMLDialogElement;
+  const input = dialog.querySelector("input")!;
+  const list = dialog.querySelector(".results")!;
+  const results = [...dialog.querySelectorAll("a")];
+  const status = dialog.querySelector("p")!;
+  const filter = () => {
+    const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = [];
+    for (const link of results) {
+      const title = link.querySelector("strong")!.textContent.toLowerCase();
+      const summary = link.textContent.toLowerCase();
+      const text = summary + " " + link.dataset.body;
+      link.hidden = !words.every(word => text.includes(word));
+      if (!link.hidden) {
+        const score = words.reduce((sum, word) =>
+          sum + (title.includes(word) ? 2 : summary.includes(word) ? 1 : 0), 0);
+        matches.push({ link, score });
+      }
+    }
+    matches.sort((a, b) => b.score - a.score);
+    list.prepend(...matches.map(match => match.link));
+    status.textContent = matches.length ? "" : "No guides found. Try a shorter search.";
+    list.scrollTop = 0;
+  };
+  function openSearch() {
+    dialog.showModal();
+    input.focus();
+    input.select();
+  }
+  trigger.hidden = false;
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) trigger.querySelector("kbd")!.textContent = "⌘ K";
+  trigger.addEventListener("click", openSearch);
+  dialog.querySelector("button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", e => {
+    if (e.target === dialog) dialog.close();
+  });
+  document.addEventListener("keydown", e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+  input.addEventListener("input", filter);
+  dialog.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      dialog.close();
+      return;
+    }
+    const visible = [...list.querySelectorAll<HTMLAnchorElement>("a:not([hidden])")];
+    if (e.key === "Enter" && e.target === input) visible[0]?.click();
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const current = visible.indexOf(document.activeElement as HTMLAnchorElement);
+    const next = current + (e.key === "ArrowDown" ? 1 : -1);
+    (visible[next] ?? input).focus();
+  });
+</script>
+<style>
+  .search:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #bcbcbc;
+    font-size: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: linear-gradient(110deg, #1a1a1a, #111);
+    width: 100%;
+    padding: 15px 17px;
+  }
+  .search.compact { padding: 10px 12px; font-size: 14px; gap: 8px; border-radius: 8px; }
+  .search:hover { color: white; border-color: #555; }
+  kbd { margin-left: auto; font: 12px var(--font-mono); border: 1px solid var(--border-strong); padding: 2px 6px; border-radius: 5px; }
+  dialog {
+    margin: min(13vh, 100px) auto auto;
+    width: min(590px, 94vw);
+    background: #131313;
+    color: var(--fg);
+    border-radius: 16px;
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 16px 70px #000b;
+  }
+  dialog::backdrop { background: #000a; backdrop-filter: blur(6px); }
+  .field { display: flex; padding: 8px 10px 8px 20px; border-bottom: 1px solid var(--border); }
+  input { flex: 1; min-width: 0; font: inherit; color: inherit; background: none; border: 0; outline: none; }
+  .field:focus-within { border-color: var(--accent-soft); }
+  .field button { width: 42px; height: 42px; font-size: 24px; color: var(--fg-muted); }
+  .results { max-height: 56dvh; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+  .results a:not([hidden]), p:not(:empty) { display: block; padding: 12px; border-radius: 9px; }
+  .results a:hover, .results a:focus-visible { background: #242424; color: var(--accent-soft); outline-offset: -2px; }
+  strong { font-weight: 500; }
+  span { display: block; color: var(--fg-muted); font-size: 14px; margin-top: 3px; }
+  @media (pointer: coarse) { kbd { display: none; } }
+</style>

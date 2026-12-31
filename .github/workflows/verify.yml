@@ -24,6 +24,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - run: python3 scripts/media.py check
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm run typecheck && pnpm run build
       - run: node scripts/check-verify.mjs

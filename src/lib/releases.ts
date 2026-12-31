@@ -1,37 +1,35 @@
 const REPO = "bitcoinaustria/kassiber";
-
 export const RELEASES_URL = `https://github.com/${REPO}/releases`;
+export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases`;
 
-const API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=1`;
-const CACHE_KEY = "kassiber-latest-release";
-
-export interface ReleaseAsset {
-  name: string;
-  browser_download_url: string;
+interface ReleaseInfo {
+  tag_name: string;
+  published_at: string;
+  name: string | null;
+  draft: boolean;
 }
 
-export interface Release {
-  tag_name: string;
-  html_url: string;
-  assets: ReleaseAsset[];
+// Include published alphas. The desktop updater skips titles marked [hold].
+export function isPublished(release: ReleaseInfo) {
+  return !release.draft && !!release.published_at
+    && /^v[1-9]\d*\.\d+\.\d+(?:-[\w.-]+)?$/.test(release.tag_name)
+    && !/\[hold\]|\bwithdrawn\b/i.test(release.name ?? "");
+}
+
+export interface Release extends ReleaseInfo {
+  body: string | null;
+  assets: { name: string; browser_download_url: string; size: number }[];
 }
 
 export async function fetchLatestRelease(): Promise<Release> {
-  const cached = sessionStorage.getItem(CACHE_KEY);
-  if (cached) {
-    try {
-      return JSON.parse(cached);
-    } catch {
-      sessionStorage.removeItem(CACHE_KEY);
-    }
-  }
-
-  const response = await fetch(API_URL);
+  const response = await fetch(`${RELEASES_API}?per_page=20`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
   if (!response.ok) throw new Error(`GitHub releases request failed: ${response.status}`);
 
-  const [release] = (await response.json()) as Release[];
+  const releases: Release[] = await response.json();
+  const [release] = releases.filter(isPublished).sort((a, b) => b.published_at.localeCompare(a.published_at));
   if (!release) throw new Error("No published Kassiber release found");
-
-  sessionStorage.setItem(CACHE_KEY, JSON.stringify(release));
   return release;
 }

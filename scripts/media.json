@@ -1,0 +1,19 @@
+{
+  "release": "v1.0.0-alpha.8",
+  "commit": "4a15efe79e4d1269dc0e08a947caf6f6568953b2",
+  "trees": {
+    "crates/kassiber-desktop": "a5ac4927a4c3f9bd435b73be338dcdff83f50bb5",
+    "assets/i18n/locales/en": "a922a5652b620ae9cc1608b507beb947199b1fb3"
+  },
+  "recipes": "8b0662401c922004d9155cd9b0c0b2cd422b0e225a619253067f99384f921ece",
+  "clips": {
+    "overview": "f47d5ab668d2f7dedf91ea18e7bc1e583f965c9cdfacc436b85aa3a126cefe35",
+    "add": "057dd5a504dd1b9e0bc51233ede05acb00f77d2d4b84067fe2d8f7d0afec45e6",
+    "swap": "637b731478dfc28ba909198bdd669f149847aba062ef29840c8f75919c34aa85",
+    "reports": "667f4366d3f01337b1ff4241358c7794833442a19fcd79fce745a075ab03c760",
+    "ask": "76f599b9864194285f18021955133fc56c04607335e74b85a1d7c9c8a9a1ed53",
+    "figures": "470d105606969eedbaa526cf4eeeefb5a734ca0d274cb01bb540b352a6233d27",
+    "consent": "3a3abfe89cc427327fd791878c7927c4fec116be96cf0077fc5260043f31c322"
+  },
+  "screens": "f31d5370c086951fd0aadb58703486969ade6b51293c6c306f75e57e5c7eff11"
+}

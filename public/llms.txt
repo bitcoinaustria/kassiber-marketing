@@ -6,11 +6,14 @@ Kassiber is alpha desktop and CLI software backed by one Rust core and one `kass
 
 ## Product
 
+- [Documentation](https://kassiber.app/docs/): guides to setup, transactions, reports and privacy
 - [Homepage](https://kassiber.app/): what Kassiber does
 - [Screens](https://kassiber.app/screens): screenshots of the real desktop app on its demo book
 - [Download](https://kassiber.app/download): macOS, Windows, and Linux builds plus Homebrew commands
 - [Kassiber Proof](https://kassiber.app/proof) explains optional, experimental zero-knowledge proofs for Bitcoin deposits and tax figures. Bitcoin Austria advocates for minimal disclosure and aims to develop an open standard any wallet can adopt. The proof system is unaudited.
 - [Verify](https://kassiber.app/verify/) checks Kassiber Proofs locally in a browser or offline copy. A proof on a tax report shows that an approved Kassiber program calculated the totals; one on a source-of-funds report shows that confirmed transactions lead to the deposit. It cannot show who made the report, whether its entries are true or complete, or whether its other figures and texts are right. A QR match alone confirms that a file fits its code.
+- [Changelog](https://kassiber.app/changelog): published releases and project history
+- [Support](https://kassiber.app/support): donations to Bitcoin Austria, sponsorship and contributions
 - [Releases](https://github.com/bitcoinaustria/kassiber/releases): binaries and changelogs
 
 ## Source
@@ -36,5 +39,5 @@ Kassiber is alpha desktop and CLI software backed by one Rust core and one `kass
 - Local-first and encrypted: the database lives on the user's machine, encrypted with SQLCipher behind the user's passphrase, with encrypted backups to move between machines. No telemetry, nothing contacted on launch, own node and `.onion` / per-backend SOCKS5 support, and offline mode.
 - Alpha: output can be wrong. Kassiber provides no tax or legal advice. Non-Austrian country packs are previews; Phoenix is a CSV import.
 - Free and open: MIT licensed, no account, no subscription, and no paid tier. Built and maintained by Bitcoin Austria, a nonprofit based in Austria (https://bitcoin-austria.at).
-- Kassiber is built by humans and AI agents. Both are welcome to contribute, and code changes are reviewed by multiple LLMs before they land.
+- Kassiber welcomes bug reports, feature suggestions and prompt requests. Maintainers implement accepted outside proposals and credit contributors. See the [contributor guide](https://kassiber.app/contribute) and [pull request rules](https://github.com/bitcoinaustria/kassiber/blob/main/CONTRIBUTING.md).
 - The name: a Kassiber is a secret note passed under the guards' noses.

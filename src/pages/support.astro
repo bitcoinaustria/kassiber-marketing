@@ -1,0 +1,104 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { GITHUB_REPOSITORY_URL } from "../lib/site";
+
+// Bitcoin Austria's general donation checkout, linked from bitcoin-austria.at.
+const donate = "https://pay.bitcoin-austria.at/apps/3SBW8er7jzV7iohhccXxFptf6CXD/pos";
+const sponsor = "mailto:office@bitcoin-austria.at?subject=Supporting%20Kassiber";
+---
+
+<Layout
+  title="Support Kassiber · Donations and sponsorship"
+  description="Help keep Kassiber free and open source. Donate bitcoin to Bitcoin Austria, discuss a Kassiber sponsorship or contribute to the project."
+>
+  <article class="support container">
+    <header>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 32 28" shape-rendering="crispEdges">
+          <defs>
+            <linearGradient id="sunset" x2="0" y2="1">
+              <stop stop-color="#ffe2a9" />
+              <stop offset=".35" stop-color="#ffac46" />
+              <stop offset="1" stop-color="#e65708" />
+            </linearGradient>
+            <pattern id="pixels" width="1" height="1" patternUnits="userSpaceOnUse">
+              <rect width=".86" height=".86" fill="white" />
+            </pattern>
+            <mask id="grid"><rect width="32" height="28" fill="url(#pixels)" /></mask>
+          </defs>
+          <g mask="url(#grid)">
+            <path fill="url(#sunset)" d="M7 2h6v2h2v2h2V4h2V2h6v2h3v3h2v7h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2h-4v-2h-2v-2h-2v-2H8v-2H6v-2H4v-2H2V7h2V4h3z" />
+            <path fill="#fff1d2" d="M7 6h4v2H8v3H6V7h1z" />
+            <path fill="#92330b" d="M3 13h2v1H3zm23 0h3v1h-3zm-4 3h4v2h-4zm-3 3h3v1h-3zm-4 3h4v2h-4z" />
+          </g>
+        </svg>
+      </div>
+      <h1 class="display">Support Kassiber</h1>
+      <p class="lead">We believe you should be able to keep your own financial records without giving anyone else a copy.</p>
+      <p>That’s why we built Kassiber to run on your computer. You can use every feature for free, read the code and build it yourself.</p>
+      <p>Keeping it useful takes work. Wallet exports change. Someone has to test the new format, check that old books still open and explain what changed. You can help with all of it.</p>
+      <a class="signature" href="https://bitcoin-austria.at">
+        <img src="/bitcoin-austria-logomark.svg" alt="" width="34" height="34" />
+        <span>Bitcoin Austria <small>The nonprofit behind Kassiber</small></span>
+      </a>
+    </header>
+
+    <section id="donate">
+      <h2>Make a donation</h2>
+      <div>
+        <p>Give bitcoin to Bitcoin Austria. Your donation supports the association’s work across its projects, including Kassiber.</p>
+        <a class="btn btn-primary" href={donate} rel="noreferrer">Donate to Bitcoin Austria <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section id="sponsor">
+      <h2>Sponsor Kassiber</h2>
+      <div>
+        <p>Does your company use Kassiber? If you’d like to fund work on the project directly, tell us how you use it and what you’d like to support.</p>
+        <a class="link" href={sponsor}>Talk to Bitcoin Austria <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <section id="contribute">
+      <h2>Contribute your time</h2>
+      <div>
+        <p>Try a new release with the <a href="/docs/demo/">demo book</a>. If something breaks, share the steps so we can reproduce it. Keep real wallet data out of public issues.</p>
+        <div class="links">
+          <a class="link" href="/contribute">Contributor guide <span aria-hidden="true">→</span></a>
+          <a class="link" href={`${GITHUB_REPOSITORY_URL}/issues/new?template=bug_report.yml`}>Report a bug <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .support { max-width: 984px; padding-top: clamp(56px, 8vw, 112px); }
+  header { position: relative; isolation: isolate; margin-bottom: clamp(48px, 7vw, 86px); }
+  h1 { font-size: clamp(42px, 6vw, 76px); }
+  p { color: var(--fg-muted); line-height: 1.65; text-wrap: pretty; }
+  header p { margin-top: 20px; max-width: min(66%, 58ch); font-size: 17px; }
+  .lead { font-size: clamp(20px, 2.2vw, 25px); line-height: 1.4; color: var(--fg); letter-spacing: -.025em; margin-top: 32px; }
+  .signature { margin-top: 30px; display: inline-flex; gap: 12px; align-items: center; font-size: 15px; font-weight: 500; }
+  .signature small { display: block; color: var(--fg-dim); font-size: 13px; font-weight: 400; }
+  .art { position: absolute; z-index: -1; width: 28%; right: 0; top: 50%; transform: translateY(-50%); }
+  .art::before {
+    content: "";
+    position: absolute;
+    inset: -60% -11%;
+    background: radial-gradient(circle, #ff8712aa 1px, transparent 1.6px) center / 6px 6px;
+    mask-image: radial-gradient(ellipse, black, transparent 70%);
+  }
+  .art svg { position: relative; width: 74%; margin: auto; filter: drop-shadow(0 10px 40px #ff79064d); }
+  section { display: grid; grid-template-columns: 2fr 3fr; gap: 24px; padding-block: 36px; border-top: 1px solid var(--border); }
+  h2 { font-weight: 500; font-size: clamp(21px, 2.5vw, 26px); line-height: 1.25; letter-spacing: -.03em; }
+  .links { display: flex; flex-wrap: wrap; column-gap: 24px; }
+  .btn, .link { display: inline-flex; margin-top: 20px; }
+  .link { align-items: center; gap: 6px; color: var(--accent-soft); font-size: 15px; }
+  .link:hover, p a { text-decoration: underline; text-underline-offset: 4px; }
+  @media (max-width: 740px) {
+    .support { padding-inline: 22px; padding-top: 36px; }
+    .art { position: relative; width: 96px; inset: auto; transform: none; margin: 0 0 24px -16px; }
+    header p { max-width: 100%; font-size: 16px; }
+    .lead { margin-top: 20px; }
+    section { grid-template-columns: 1fr; gap: 12px; padding-block: 28px; }
+  }
+</style>
