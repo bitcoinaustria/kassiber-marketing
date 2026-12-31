@@ -2,8 +2,9 @@
 
 export interface Claims {
   version: number;
-  claim: { kind: "report" | "funds"; code: string; year?: number; deposit?: string; vout?: number; chain?: { network: string };
-    /** Its wallets signed on this day, and held every coin before that one. */
+  claim: { kind: "report" | "funds" | "continuity"; code: string; year?: number; deposit?: string; vout?: number; chain?: { network: string };
+    /** A day named in a message cannot date a signature. */
+    on?: string;
     signed?: { on: string; before?: string } };
   result: Record<string, any>;
   /** The key that approved the program, if anyone has signed it. */
@@ -46,6 +47,34 @@ const day = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateString("
 // A transaction ID in the order explorers and wallets write it.
 const shown = (hash: string) => (hash.match(/../g) ?? []).reverse().join("");
 
+// The verifier assigns each finding to a level. Only translate its codes
+// here. Never infer ownership or a multisig threshold from a match.
+function walletFacts(claim: Claims["claim"], result: Claims["result"]): Fact[] {
+  const headings = { verified: "Verified", corroborated: "Corroborated", declared: "Declared by the sender", unknown: "Unknown" };
+  const descriptions = {
+    transactions_and_deposit: "The transactions include the deposit shown above.",
+    endpoint_signatures: "The required keys signed for every starting output used and every deposit input.",
+    wallet_signatures: "At least one wallet supplied the required message signatures.",
+    unsigned_match: "A spent output matched wallet keys without a signature.",
+    partial_multisig: "Some keys signed for a multisig wallet. Its signing threshold was not met.",
+    source_explanation: "How the sender acquired the bitcoin.",
+    stated_links: `Links the sender supplied: ${result.stated}`,
+    unmatched_output: "A spent output has no wallet match in this proof.",
+    untraced_inputs: `Untraced inputs: ${result.open}`,
+    signing_time: claim.on && `The message says ${day(claim.on)}. The actual signing time is unknown.`,
+    identity_and_continuity: "The proof cannot establish who held the keys or whether control was continuous.",
+  };
+  type Row = { level: keyof typeof headings; facts: (keyof typeof descriptions)[] };
+  return result.assessment.map(({ level, facts }: Row) => ({
+    ok: level === "verified", title: headings[level],
+    lines: facts.map(code => {
+      const line = descriptions[code];
+      if (!line || !headings[level]) throw new Error("newer than this checker");
+      return line;
+    }),
+  }));
+}
+
 export function facts({ claim, result, signed_by }: Claims): Fact[] {
   const list: Fact[] = [signed_by
     ? { ok: true, title: "Program approved by Kassiber", lines: [] }
@@ -76,23 +105,26 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
       table: [["", "Proceeds", "Cost", "Expenses", "Gain or loss", ...(services ? ["Services"] : [])],
         ...forms.map(({ year, form }) => [String(year), ...columns.map(key => sum([form[key]]))])] });
   }
-  if (claim.kind === "funds") {
+  if (claim.kind === "funds" || claim.kind === "continuity") {
     list.push({ ok: true, title: "In the blockchain", lines: [
       `${result.transactions} transactions` + (result.since ? `, since ${result.since}` : ""),
       ...(result.origins > 1 ? [`Starting points: ${result.origins}`] : []),
-      `Deposit ${bitcoin(result.sats)}`, shown(claim.deposit ?? ""),
+      `Deposit ${bitcoin(result.sats)} · Output ${claim.vout}`, shown(claim.deposit ?? ""),
       "Compare it with the deposit in the report."] });
-    if (claim.signed) {
+    if (claim.kind === "continuity") {
+      list.push(...walletFacts(claim, result));
+    } else if (claim.signed) {
       // The page builds this text itself: a sender's own words could claim anything.
       const { on, before } = claim.signed;
-      list.push({ ok: true, title: "In own wallets", lines: [
-        ...(before ? [`All coins were there before ${day(before)}`] : []),
-        `Signed: Kassiber Proof ${on}, deposit ${shown(claim.deposit ?? "").slice(0, 12)}`] });
+      list.push({ ok: true, title: "Wallet signatures verified", lines: [
+        ...(before ? [`The starting outputs were confirmed before ${day(before)}.`] : []),
+        `Signed: Kassiber Proof ${on}, deposit ${shown(claim.deposit ?? "").slice(0, 12)}`,
+        "The message date cannot establish when it was signed or who controlled the keys."] });
     }
     const gaps = [];
     if (result.stated) gaps.push(`Links stated by the holder: ${result.stated}`);
     if (result.open) gaps.push(`Untraced inputs: ${result.open}`);
-    if (gaps.length) list.push({ ok: false, title: "Not in the blockchain", lines: gaps });
+    if (claim.kind === "funds" && gaps.length) list.push({ ok: false, title: "Gaps in the path", lines: gaps });
   }
   if (claim.chain && claim.chain.network !== "mainnet") {
     list.push({ ok: false, title: "Test network, not real bitcoin", lines: [] });
@@ -103,5 +135,6 @@ export function facts({ claim, result, signed_by }: Claims): Fact[] {
 /** What the result rests on, in one sentence. */
 export const basis = ({ claim, result }: Claims) =>
   claim.kind === "report" ? "Kassiber’s tax engine calculated these figures from the sender’s entries."
+  : claim.kind === "continuity" ? "This check covers the selected Bitcoin transactions and wallet matches. Ownership remains unknown."
   : result.stated ? "These Bitcoin transactions are confirmed. The sender states some of the links."
   : "Confirmed Bitcoin transactions lead to this deposit.";

@@ -79,6 +79,8 @@ import ProofJourney from "../components/ProofJourney.astro";
   .page-proof article summary::-webkit-details-marker { display: none; }
   .page-proof article summary::after {
     content: ""; flex: none; width: 12px; height: 12px;
+    /* Leave room for the corners when the plus rotates into a cross. */
+    margin-inline-end: 3px;
     background:
       linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat,
       linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat;
