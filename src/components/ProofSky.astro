@@ -1,7 +1,9 @@
 ---
 import { sales } from "../lib/proof-example";
 ---
-<header class="proof-sky" data-view="wallet">
+<!-- Reserve the scroll distance before the browser positions #standard.
+     The resize observer removes it if the stage cannot fit. -->
+<header class="proof-sky scroll" data-view="wallet">
   <div class="stage">
     <h1 class="display">Kassiber Proof</h1>
     <p class="lead">Privacy is a human right.</p>
@@ -61,7 +63,7 @@ import { sales } from "../lib/proof-example";
     overflow: hidden;
     background: linear-gradient(#060608, #000 44%, #000 63%, var(--bg));
   }
-  @media (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  @media (scripting: enabled) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
     .scroll .stage { position: sticky; top: 0; }
     .scroll::after { content: ""; height: 66svh; display: block; }
   }
